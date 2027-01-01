@@ -253,9 +253,631 @@ def t_barrel():
     return im
 
 
+# ---------------- Task 1: starter city tiles (ids 32-60) ----------------
+ROAD, ROAD2, ROAD3 = rgb("#8d8f9c"), rgb("#74768a"), rgb("#a7a9b7")
+CURB, CURB2 = rgb("#d5d7df"), rgb("#9a9cab")
+AWN_R, AWN_R2, AWN_B, AWN_B2 = rgb("#e8554e"), rgb("#b8423c"), rgb("#4a7fd6"), rgb("#3561ad")
+GOLD, GREEN, ORANGE, SILVER = rgb("#f2c230"), rgb("#58b84a"), rgb("#f0922f"), rgb("#dfe4ee")
+PURPLE = rgb("#9a6bd1")
+
+
+def seeded(n):
+    return random.Random(1000 + n)
+
+
+def t_road(rng, v=0):
+    """Paved road: rows of flat stones. v=1 is a variant with a crack and a dark stone."""
+    im, d = tile(ROAD)
+    for y in range(0, S, 8):
+        d.line([(0, y + 7), (S - 1, y + 7)], fill=ROAD2)
+        for x in range((y // 8 % 2) * 8, S, 16):
+            d.line([(x, y), (x, y + 6)], fill=ROAD2)
+    noise(d, rng, ROAD3, 14)
+    if v:
+        d.line([(5, 3), (9, 6), (10, 12)], fill=ROAD2); d.rectangle([18, 17, 24, 22], fill=ROAD2)
+    return im
+
+
+def t_crosswalk():
+    im, d = tile(ROAD)
+    for x in range(2, S, 8): d.rectangle([x, 0, x + 4, S - 1], fill=WHITE)
+    return im
+
+
+def t_curb(side):
+    """Road on one side, a raised pavement edge on the other. side = where the pavement is."""
+    im, d = tile(ROAD)
+    box = {"n": [0, 0, 31, 9], "s": [0, 22, 31, 31], "w": [0, 0, 9, 31], "e": [22, 0, 31, 31]}[side]
+    d.rectangle(box, fill=CURB)
+    line = {"n": [0, 10, 31, 11], "s": [0, 20, 31, 21], "w": [10, 0, 11, 31], "e": [20, 0, 21, 31]}[side]
+    d.rectangle(line, fill=CURB2)
+    return im
+
+
+def t_plaza(rng):
+    im, d = tile(CURB)
+    for y in range(0, S, 16):
+        for x in range(0, S, 16):
+            if (x + y) // 16 % 2: d.rectangle([x, y, x + 15, y + 15], fill=STONE3)
+    d.line([(0, 0), (S - 1, 0)], fill=CURB2); d.line([(0, 0), (0, S - 1)], fill=CURB2)
+    noise(d, rng, CURB2, 6)
+    return im
+
+
+def shop_base(wall, awn, awn2):
+    """Shop front: wall, striped awning on top, window in the middle, counter at the bottom."""
+    im, d = tile(wall)
+    d.rectangle([0, 0, 31, 3], fill=WOOD3)
+    for x in range(0, S, 8):
+        d.rectangle([x, 4, x + 3, 12], fill=awn); d.rectangle([x + 4, 4, x + 7, 12], fill=WHITE)
+    d.rectangle([0, 12, 31, 13], fill=awn2)
+    d.rectangle([4, 16, 27, 28], fill=WOOD2); d.rectangle([6, 18, 25, 26], fill=WATER)
+    d.rectangle([7, 19, 10, 21], fill=FOAM); d.rectangle([4, 28, 27, 30], fill=WOOD)
+    return im, d
+
+
+def t_shop(kind):
+    awn, awn2 = {"general": (AWN_R, AWN_R2), "smith": (STONE2, INK), "potion": (PURPLE, AWN_B2),
+                 "inn": (AWN_B, AWN_B2)}[kind]
+    im, d = shop_base(WALL, awn, awn2)
+    if kind == "general":   # bread, apple, jar
+        d.rectangle([9, 22, 13, 25], fill=ORANGE); d.rectangle([16, 22, 19, 25], fill=RED); d.rectangle([21, 21, 23, 25], fill=SILVER)
+    elif kind == "smith":   # anvil and glowing forge
+        d.rectangle([9, 23, 17, 25], fill=INK); d.rectangle([12, 25, 14, 26], fill=INK); d.rectangle([20, 20, 24, 25], fill=ORANGE)
+    elif kind == "potion":  # bottles
+        for x, c in ((9, RED), (14, GREEN), (19, BLUE)): d.rectangle([x, 21, x + 2, 25], fill=c); d.point((x + 1, 20), fill=WHITE)
+    else:                   # lit candle and mug
+        d.rectangle([10, 22, 11, 25], fill=WHITE); d.point((10, 21), fill=YELLOW); d.rectangle([18, 22, 21, 25], fill=WOOD)
+    return im
+
+
+def t_shop_door():
+    im, d = shop_base(WALL, AWN_R, AWN_R2)
+    d.rectangle([4, 14, 27, 31], fill=WALL)        # clear the window part, draw a door
+    d.rectangle([8, 14, 23, 31], fill=WOOD2); d.rectangle([10, 16, 21, 31], fill=WOOD)
+    d.rectangle([18, 23, 19, 25], fill=YELLOW); d.rectangle([12, 18, 19, 20], fill=FOAM)
+    return im
+
+
+def t_awning(c, c2):
+    """Overlay: striped cloth that hangs over the tile below. Transparent underneath."""
+    im, d = tile()
+    for x in range(0, S, 8):
+        d.rectangle([x, 0, x + 3, 15], fill=c); d.rectangle([x + 4, 0, x + 7, 15], fill=WHITE)
+        d.polygon([(x, 16), (x + 7, 16), (x + 3, 20)], fill=c); d.polygon([(x + 4, 16), (x + 7, 16), (x + 7, 19)], fill=WHITE)
+    d.rectangle([0, 0, 31, 1], fill=c2)
+    return im
+
+
+def t_stall(kind):
+    """Market stall table front with goods. Transparent above the table."""
+    im, d = tile()
+    d.rectangle([2, 14, 29, 27], fill=WOOD); d.rectangle([2, 24, 29, 27], fill=WOOD2)
+    d.rectangle([3, 27, 5, 31], fill=WOOD3); d.rectangle([26, 27, 28, 31], fill=WOOD3)
+    if kind == "fruit":
+        for i, c in enumerate((RED, ORANGE, YELLOW, GREEN, RED, ORANGE)):
+            d.ellipse([4 + i * 4, 9 + (i % 2), 8 + i * 4, 15 + (i % 2)], fill=c)
+    elif kind == "fish":
+        for y, c in ((9, SILVER), (12, rgb("#9fc5e8"))):
+            d.ellipse([5, y, 15, y + 4], fill=c); d.polygon([(15, y + 2), (19, y), (19, y + 4)], fill=c); d.point((7, y + 1), fill=INK)
+        d.ellipse([20, 11, 27, 15], fill=SILVER); d.point((22, 12), fill=INK)
+    else:  # cloth rolls
+        for i, c in enumerate((RED, BLUE, YELLOW, PINK)):
+            d.rectangle([4 + i * 6, 8, 8 + i * 6, 14], fill=c); d.line([(4 + i * 6, 10), (8 + i * 6, 10)], fill=WHITE)
+    return im
+
+
+def t_canopy_cloth(c, c2):
+    """Overhead: the cloth roof of a market stall. Draw on `overhead`, it is see-through at the edges."""
+    im, d = tile()
+    d.rectangle([0, 2, 31, 22], fill=c)
+    for x in range(0, S, 8): d.rectangle([x + 4, 2, x + 7, 22], fill=WHITE)
+    d.rectangle([0, 20, 31, 22], fill=c2)
+    for x in range(0, S, 8): d.polygon([(x, 23), (x + 7, 23), (x + 3, 27)], fill=c if (x // 8) % 2 == 0 else WHITE)
+    return im
+
+
+def t_crate():
+    im, d = tile()
+    d.rectangle([4, 8, 27, 30], fill=WOOD); d.rectangle([4, 8, 27, 30], outline=WOOD3)
+    d.line([(4, 8), (27, 30)], fill=WOOD2); d.line([(27, 8), (4, 30)], fill=WOOD2)
+    return im
+
+
+def t_sack():
+    im, d = tile()
+    d.ellipse([6, 10, 25, 30], fill=rgb("#d9c08a")); d.polygon([(11, 12), (21, 12), (19, 5), (13, 5)], fill=rgb("#d9c08a"))
+    d.line([(11, 12), (21, 12)], fill=WOOD2); d.ellipse([10, 17, 16, 22], fill=rgb("#efdcae"))
+    return im
+
+
+def t_signpost(direction):
+    im, d = tile()
+    d.rectangle([14, 6, 17, 31], fill=WOOD2)
+    if direction == "left":
+        d.polygon([(2, 10), (7, 5), (24, 5), (24, 15), (7, 15)], fill=WOOD)
+        d.line([(9, 10), (19, 10)], fill=WOOD3)
+    else:
+        d.polygon([(29, 10), (24, 5), (7, 5), (7, 15), (24, 15)], fill=WOOD)
+        d.line([(12, 10), (22, 10)], fill=WOOD3)
+    return im
+
+
+def t_hanging(kind):
+    """Shop sign on a bracket. Draw on `decoration` next to a shop front."""
+    im, d = tile()
+    d.rectangle([0, 3, 20, 4], fill=INK); d.line([(16, 5), (16, 9)], fill=INK); d.line([(26, 5), (26, 9)], fill=INK)
+    d.rectangle([10, 9, 29, 27], fill=WOOD2); d.rectangle([12, 11, 27, 25], fill=WOOD)
+    if kind == "sword":
+        d.rectangle([19, 12, 20, 21], fill=SILVER); d.rectangle([16, 19, 23, 20], fill=INK); d.rectangle([19, 21, 20, 24], fill=WOOD3)
+    elif kind == "potion":
+        d.rectangle([18, 12, 21, 15], fill=SILVER); d.ellipse([15, 15, 24, 24], fill=PURPLE); d.point((17, 17), fill=WHITE)
+    else:  # bed for the inn
+        d.rectangle([14, 17, 25, 22], fill=BLUE); d.rectangle([14, 14, 17, 22], fill=WHITE); d.rectangle([14, 22, 15, 24], fill=WOOD3); d.rectangle([24, 22, 25, 24], fill=WOOD3)
+    return im
+
+
+def t_street_lamp():
+    im, d = tile()
+    d.rectangle([14, 10, 17, 30], fill=INK); d.rectangle([11, 28, 20, 31], fill=INK)
+    d.rectangle([10, 2, 21, 11], fill=INK); d.rectangle([12, 4, 19, 10], fill=YELLOW); d.rectangle([13, 5, 14, 7], fill=WHITE)
+    return im
+
+
+def t_well():
+    im, d = tile()
+    d.rectangle([3, 16, 28, 30], fill=STONE2); d.rectangle([5, 17, 26, 29], fill=STONE)
+    d.rectangle([7, 18, 24, 22], fill=WATER2)
+    d.rectangle([3, 3, 5, 17], fill=WOOD2); d.rectangle([26, 3, 28, 17], fill=WOOD2); d.rectangle([2, 2, 29, 5], fill=ROOF)
+    d.line([(15, 6), (15, 14)], fill=WOOD3); d.rectangle([13, 13, 17, 15], fill=WOOD)
+    return im
+
+
+def city_tiles():
+    """Starter city, ids 32-60: roads, shop fronts, awnings, market stalls, signs and city props."""
+    return [
+        ("road_paved", t_road(seeded(0))), ("road_paved_b", t_road(seeded(1), 1)),
+        ("road_crosswalk", t_crosswalk()),
+        ("curb_n", t_curb("n")), ("curb_s", t_curb("s")), ("curb_w", t_curb("w")), ("curb_e", t_curb("e")),
+        ("plaza_tile", t_plaza(seeded(2))),
+        ("shopfront_general", t_shop("general")), ("shopfront_smith", t_shop("smith")),
+        ("shopfront_potion", t_shop("potion")), ("shopfront_inn", t_shop("inn")), ("shop_door", t_shop_door()),
+        ("awning_red", t_awning(AWN_R, AWN_R2)), ("awning_blue", t_awning(AWN_B, AWN_B2)),
+        ("stall_fruit", t_stall("fruit")), ("stall_fish", t_stall("fish")), ("stall_cloth", t_stall("cloth")),
+        ("stall_canopy_red", t_canopy_cloth(AWN_R, AWN_R2)), ("stall_canopy_blue", t_canopy_cloth(AWN_B, AWN_B2)),
+        ("crate", t_crate()), ("sack", t_sack()),
+        ("signpost_left", t_signpost("left")), ("signpost_right", t_signpost("right")),
+        ("hanging_sword", t_hanging("sword")), ("hanging_potion", t_hanging("potion")), ("hanging_bed", t_hanging("bed")),
+        ("street_lamp", t_street_lamp()), ("well", t_well()),
+    ]
+
+
+# ---------------- Task 2: wilderness tiles (ids 61-90) ----------------
+MOSS, MOSS2 = rgb("#4e8f47"), rgb("#3d7a3a")
+LITTER, LITTER2 = rgb("#8a6a3c"), rgb("#6e5230")
+PINE, PINE2, PINE3 = rgb("#2d7a55"), rgb("#1f5e41"), rgb("#4a9c72")
+MUD, MUD2 = rgb("#6e6a3a"), rgb("#56522c")
+BOG, BOG2, BOG3 = rgb("#4d7a5c"), rgb("#3d6449"), rgb("#7ea37a")
+CLIFF, CLIFF2, CLIFF3 = rgb("#9c8a78"), rgb("#7a6a5a"), rgb("#bba995")
+POND, POND2 = rgb("#3a8fd0"), rgb("#2a72b0")
+DEAD, DEAD2 = rgb("#7a6650"), rgb("#574632")
+
+
+def t_forest_floor(rng, v=0):
+    im, d = tile(MOSS)
+    noise(d, rng, MOSS2, 16, size=2); noise(d, rng, LITTER, 10 + 6 * v, size=2); noise(d, rng, LITTER2, 6)
+    if v:
+        for x, y in ((6, 8), (20, 20)): d.polygon([(x, y), (x + 4, y - 2), (x + 6, y + 1), (x + 2, y + 3)], fill=LITTER2)
+    return im
+
+
+def t_pine(full):
+    """Pine tree. full=True: trunk + crown in one tile (overlay). full=False: crown only (for overhead)."""
+    im, d = tile()
+    if full: d.rectangle([14, 24, 17, 31], fill=WOOD3)
+    for top, w in ((2, 7), (9, 11), (16, 14)):
+        d.polygon([(16, top), (16 - w, top + 12), (16 + w, top + 12)], fill=PINE)
+        d.polygon([(16, top), (16 - w, top + 12), (16 - w // 2, top + 12)], fill=PINE2)
+        d.line([(16, top + 2), (16 + w // 2, top + 8)], fill=PINE3)
+    return im
+
+
+def t_dead_tree():
+    im, d = tile()
+    d.rectangle([14, 8, 18, 31], fill=DEAD); d.rectangle([14, 8, 15, 31], fill=DEAD2); d.rectangle([10, 28, 22, 31], fill=DEAD2)
+    d.line([(14, 16), (6, 8)], fill=DEAD, width=2); d.line([(18, 12), (26, 5)], fill=DEAD, width=2); d.line([(6, 8), (5, 3)], fill=DEAD)
+    return im
+
+
+def t_stump():
+    im, d = tile()
+    d.rectangle([8, 16, 23, 29], fill=WOOD2); d.ellipse([8, 12, 23, 21], fill=WOOD); d.ellipse([11, 14, 20, 19], outline=WOOD2)
+    d.point((15, 16), fill=WOOD2)
+    return im
+
+
+def t_log():
+    im, d = tile()
+    d.rectangle([2, 15, 27, 27], fill=WOOD2); d.rectangle([2, 15, 27, 18], fill=WOOD)
+    d.ellipse([22, 14, 30, 28], fill=WOOD); d.ellipse([24, 17, 28, 25], outline=WOOD2)
+    d.line([(6, 22), (16, 22)], fill=WOOD3)
+    return im
+
+
+def t_mushrooms():
+    im, d = tile()
+    for x, y, r in ((8, 18, 5), (19, 14, 4), (16, 24, 3)):
+        d.rectangle([x - 1, y, x + 1, y + 6], fill=WHITE)
+        d.pieslice([x - r, y - r, x + r, y + r], 180, 360, fill=RED); d.point((x - 1, y - 2), fill=WHITE); d.point((x + 2, y - 1), fill=WHITE)
+    return im
+
+
+def t_fern():
+    im, d = tile()
+    for ang in ((-10, 6), (-6, 2), (0, 0), (6, 2), (10, 6)):
+        d.line([(16, 30), (16 + ang[0] * 2, 14 + ang[1])], fill=LEAF2, width=2)
+        d.line([(16 + ang[0], 22), (16 + ang[0] * 2, 14 + ang[1])], fill=LEAF3)
+    return im
+
+
+def t_tall_grass():
+    im, d = tile()
+    for x in range(2, 31, 3):
+        h = 10 + (x * 7) % 9
+        d.line([(x, 30), (x + (x % 3) - 1, 30 - h)], fill=LEAF if x % 2 else LEAF3)
+    return im
+
+
+def t_swamp_mud(rng):
+    im, d = tile(MUD)
+    noise(d, rng, MUD2, 20, size=2); noise(d, rng, BOG, 6)
+    return im
+
+
+def t_swamp_water(rng, v=0):
+    im, d = tile(BOG)
+    noise(d, rng, BOG2, 14, size=2); noise(d, rng, BOG3, 8)
+    o = 6 * v
+    for x, y in ((3 + o, 9), (17 - o, 23)): d.line([(x, y), (x + 8, y)], fill=BOG3)
+    return im
+
+
+def t_lily_pads():
+    im, d = tile()
+    for x, y, r in ((9, 10, 5), (22, 20, 4), (10, 24, 3)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=LEAF); d.polygon([(x, y), (x + r + 1, y - 2), (x + r + 1, y + 1)], fill=BOG)
+    d.rectangle([22, 17, 23, 18], fill=PINK)
+    return im
+
+
+def t_reeds():
+    im, d = tile()
+    for x in (6, 11, 16, 21, 26):
+        d.line([(x, 30), (x + (x % 5) - 2, 6 + x % 7)], fill=LEAF2 if x % 2 else MOSS)
+    return im
+
+
+def t_cattails():
+    im, d = tile()
+    for x, y in ((8, 8), (16, 5), (24, 10)):
+        d.line([(x, 30), (x, y + 5)], fill=LEAF2); d.rectangle([x - 1, y, x + 1, y + 6], fill=WOOD3)
+    d.line([(10, 28), (14, 18)], fill=LEAF); d.line([(22, 28), (18, 20)], fill=LEAF)
+    return im
+
+
+def t_bog_bubbles(rng):
+    im, d = tile(BOG2)
+    noise(d, rng, BOG, 16, size=2)
+    for x, y, r in ((9, 9, 3), (21, 20, 4), (11, 24, 2)):
+        d.ellipse([x - r, y - r, x + r, y + r], outline=BOG3); d.point((x - 1, y - 1), fill=WHITE)
+    return im
+
+
+def t_mangrove():
+    im, d = tile()
+    d.rectangle([14, 6, 17, 20], fill=DEAD2)
+    for x0, x1 in ((4, 13), (27, 18), (9, 15), (22, 17)):
+        d.line([(x0, 31), (x1, 16)], fill=DEAD, width=2)
+    d.ellipse([6, 0, 26, 12], fill=LEAF2); d.ellipse([9, 1, 20, 7], fill=LEAF)
+    return im
+
+
+def t_cliff(kind, rng):
+    """Cliffs: top is the grass-topped ledge, face/base are rock, corners round the ends."""
+    if kind == "top":
+        im, d = tile(GRASS); d.rectangle([0, 18, 31, 31], fill=CLIFF)
+        d.rectangle([0, 16, 31, 18], fill=GRASS2)
+        for x in range(0, S, 4): d.rectangle([x, 19, x + 1, 19 + (x * 5) % 5], fill=CLIFF2)
+        noise(d, rng, GRASS2, 8, box=(0, 0, 31, 13), size=2); noise(d, rng, CLIFF2, 6, box=(0, 22, 31, 31))
+    elif kind in ("face", "face_b"):
+        im, d = tile(CLIFF)
+        for x in range(3, S, 8 if kind == "face" else 6): d.line([(x, 0), (x + 2, 31)], fill=CLIFF2)
+        noise(d, rng, CLIFF3, 10); noise(d, rng, CLIFF2, 8, size=2)
+        if kind == "face_b": d.line([(4, 6), (14, 11), (12, 20)], fill=INK)
+    elif kind == "base":
+        im, d = tile(CLIFF); d.rectangle([0, 0, 31, 15], fill=CLIFF)
+        for x in range(3, S, 8): d.line([(x, 0), (x + 1, 15)], fill=CLIFF2)
+        d.rectangle([0, 16, 31, 31], fill=GRASS)
+        for x in range(0, 32, 6): d.ellipse([x, 13, x + 7, 22], fill=CLIFF2)
+        noise(d, rng, GRASS2, 8, box=(0, 22, 31, 31), size=2)
+    else:  # corner_l / corner_r: rock that ends on one side, grass on the other
+        im, d = tile(GRASS); lx = kind == "corner_l"
+        d.polygon([(0 if lx else 31, 8), (31 if lx else 0, 0), (31 if lx else 0, 31), (0 if lx else 31, 31)], fill=CLIFF)
+        d.line([(0 if lx else 31, 8), (31 if lx else 0, 0)], fill=GRASS2, width=3)
+        for x in ((9, 17, 25) if lx else (22, 14, 6)): d.line([(x, 6), (x, 31)], fill=CLIFF2)
+        noise(d, rng, CLIFF3, 6, box=(10, 10, 21, 30))
+    return im
+
+
+def t_boulder():
+    im, d = tile()
+    d.ellipse([1, 6, 30, 31], fill=STONE2); d.ellipse([2, 5, 27, 26], fill=STONE); d.ellipse([6, 8, 16, 15], fill=STONE3)
+    d.line([(20, 12), (24, 20)], fill=STONE2); d.rectangle([4, 24, 9, 27], fill=MOSS)
+    return im
+
+
+def t_pond(kind, rng):
+    im, d = tile(POND)
+    noise(d, rng, POND2, 10, size=2)
+    if kind == "deep":
+        d.rectangle([0, 0, 31, 31], fill=POND2); noise(d, rng, POND, 10, size=2)
+        d.line([(6, 10), (13, 10)], fill=FOAM); d.line([(18, 22), (25, 22)], fill=FOAM)
+        return im
+    # edge tiles: water on one side, a reedy sand bank on the side named by `kind`
+    box = {"n": [0, 0, 31, 7], "s": [0, 24, 31, 31], "w": [0, 0, 7, 31], "e": [24, 0, 31, 31]}[kind]
+    d.rectangle(box, fill=SAND)
+    inner = {"n": [0, 8, 31, 9], "s": [0, 22, 31, 23], "w": [8, 0, 9, 31], "e": [22, 0, 23, 31]}[kind]
+    d.rectangle(inner, fill=FOAM)
+    noise(d, rng, SAND2, 6, box=tuple(box[:4]))
+    return im
+
+
+def wilderness_tiles():
+    """Wilderness, ids 61-90: forest, swamp, cliffs, ponds."""
+    s = lambda n: seeded(100 + n)
+    return [
+        ("forest_floor", t_forest_floor(s(0))), ("forest_floor_b", t_forest_floor(s(1), 1)),
+        ("pine_tree", t_pine(True)), ("pine_canopy", t_pine(False)), ("dead_tree", t_dead_tree()),
+        ("stump", t_stump()), ("log", t_log()), ("mushrooms", t_mushrooms()),
+        ("fern", t_fern()), ("tall_grass", t_tall_grass()),
+        ("swamp_mud", t_swamp_mud(s(2))), ("swamp_water", t_swamp_water(s(3))), ("swamp_water_b", t_swamp_water(s(4), 1)),
+        ("lily_pads", t_lily_pads()), ("reeds", t_reeds()), ("cattails", t_cattails()),
+        ("bog_bubbles", t_bog_bubbles(s(5))), ("mangrove_roots", t_mangrove()),
+        ("cliff_top", t_cliff("top", s(6))), ("cliff_face", t_cliff("face", s(7))), ("cliff_face_b", t_cliff("face_b", s(8))),
+        ("cliff_base", t_cliff("base", s(9))), ("cliff_corner_l", t_cliff("corner_l", s(10))),
+        ("cliff_corner_r", t_cliff("corner_r", s(11))), ("boulder", t_boulder()),
+        ("pond_deep", t_pond("deep", s(12))), ("pond_edge_n", t_pond("n", s(13))), ("pond_edge_s", t_pond("s", s(14))),
+        ("pond_edge_w", t_pond("w", s(15))), ("pond_edge_e", t_pond("e", s(16))),
+    ]
+
+
+# ---------------- Task 3: house tiles (ids 91-117), for Task 17 ----------------
+PLANK_D, PLANK_D2 = rgb("#8a5a32"), rgb("#6b431f")
+BRICK, BRICK2, PLASTER, PLASTER2 = rgb("#b8583f"), rgb("#8f402c"), rgb("#f4ecdc"), rgb("#d8cdb6")
+LOG, LOG2 = rgb("#a9743c"), rgb("#7e542b")
+CARPET_B, CARPET_B2, CARPET_G, CARPET_G2 = rgb("#4a6fc0"), rgb("#3a58a0"), rgb("#4f9a5a"), rgb("#3d7d47")
+CREAM, TEAL = rgb("#fff1c9"), rgb("#4aa8a0")
+
+
+def t_house_wall(kind, rng):
+    if kind == "wood":       # vertical boards
+        im, d = tile(WOOD)
+        for x in range(0, S, 8): d.line([(x, 0), (x, 31)], fill=WOOD2); d.line([(x + 3, 0), (x + 3, 31)], fill=WOOD3 if x % 16 == 0 else WOOD2)
+        noise(d, rng, WOOD2, 8)
+    elif kind == "brick":
+        im, d = tile(BRICK)
+        for y in range(0, S, 8):
+            d.line([(0, y + 7), (S - 1, y + 7)], fill=BRICK2)
+            for x in range((y // 8 % 2) * 8, S, 16): d.line([(x, y), (x, y + 7)], fill=BRICK2)
+        noise(d, rng, ROOF, 10)
+    elif kind == "plaster":
+        im, d = tile(PLASTER); noise(d, rng, PLASTER2, 14)
+        d.rectangle([0, 0, 31, 1], fill=WOOD2); d.rectangle([0, 30, 31, 31], fill=WOOD2)
+        d.line([(0, 15), (31, 15)], fill=PLASTER2)
+    else:                    # log cabin: stacked logs
+        im, d = tile(LOG)
+        for y in range(0, S, 8):
+            d.rectangle([0, y, 31, y + 1], fill=WOOD); d.rectangle([0, y + 6, 31, y + 7], fill=LOG2)
+            d.ellipse([0, y, 5, y + 7], fill=LOG2); d.ellipse([26, y, 31, y + 7], fill=LOG2)
+    return im
+
+
+def t_wall_trim():
+    """Overlay: a baseboard strip along the bottom of a wall tile, with a darker line on top."""
+    im, d = tile()
+    d.rectangle([0, 26, 31, 31], fill=WHITE); d.rectangle([0, 26, 31, 26], fill=WOOD2); d.rectangle([0, 31, 31, 31], fill=WOOD2)
+    return im
+
+
+def t_floor_plank_dark(rng):
+    im, d = tile(PLANK_D)
+    for y in range(0, S, 8): d.line([(0, y + 7), (S - 1, y + 7)], fill=PLANK_D2)
+    for x, y in ((6, 0), (20, 8), (12, 16), (26, 24)): d.line([(x, y), (x, y + 6)], fill=PLANK_D2)
+    noise(d, rng, PLANK_D2, 6)
+    return im
+
+
+def t_carpet(c, c2):
+    im, d = tile(c)
+    d.rectangle([0, 0, 31, 31], outline=c2); d.rectangle([2, 2, 29, 29], outline=CREAM)
+    for x in range(5, 28, 6):
+        for y in range(5, 28, 6): d.point((x, y), fill=c2)
+    return im
+
+
+def t_floor_checker():
+    im, d = tile(WHITE)
+    for y in range(0, S, 8):
+        for x in range(0, S, 8):
+            if (x + y) // 8 % 2: d.rectangle([x, y, x + 7, y + 7], fill=INK)
+    return im
+
+
+def t_flagstone(rng):
+    im, d = tile(STONE)
+    for box in ([0, 0, 13, 11], [14, 0, 31, 13], [0, 12, 9, 31], [10, 14, 24, 31], [25, 14, 31, 31]):
+        d.rectangle(box, outline=STONE2); d.line([(box[0] + 1, box[1] + 1), (box[2] - 1, box[1] + 1)], fill=STONE3)
+    noise(d, rng, STONE2, 8)
+    return im
+
+
+def t_herringbone():
+    im, d = tile(WOOD)
+    for y in range(0, S, 8):
+        for x in range(0, S, 16):
+            ox = x + (8 if (y // 8) % 2 else 0)
+            d.rectangle([ox, y, ox + 7, y + 7], outline=WOOD2)
+            d.line([(ox + 1, y + 1), (ox + 6, y + 6)], fill=WOOD2)
+            d.rectangle([ox - 8, y, ox - 1, y + 7], outline=WOOD2)
+    return im
+
+
+def t_wardrobe():
+    im, d = tile()
+    d.rectangle([4, 2, 27, 30], fill=WOOD2); d.rectangle([6, 4, 25, 28], fill=WOOD)
+    d.line([(15, 4), (15, 28)], fill=WOOD3); d.rectangle([12, 15, 13, 17], fill=YELLOW); d.rectangle([18, 15, 19, 17], fill=YELLOW)
+    d.rectangle([4, 2, 27, 3], fill=WOOD3)
+    return im
+
+
+def t_dresser():
+    im, d = tile()
+    d.rectangle([3, 8, 28, 30], fill=WOOD2); d.rectangle([3, 8, 28, 10], fill=WOOD3)
+    for y in (12, 19): d.rectangle([5, y, 26, y + 5], fill=WOOD); d.rectangle([14, y + 2, 17, y + 3], fill=YELLOW)
+    return im
+
+
+def t_stool():
+    im, d = tile()
+    d.ellipse([8, 14, 23, 21], fill=WOOD); d.ellipse([8, 14, 23, 19], fill=WOOD2)
+    d.ellipse([9, 15, 22, 19], fill=WOOD); d.rectangle([10, 20, 12, 29], fill=WOOD2); d.rectangle([19, 20, 21, 29], fill=WOOD2)
+    return im
+
+
+def t_bench():
+    im, d = tile()
+    d.rectangle([1, 14, 30, 19], fill=WOOD); d.rectangle([1, 19, 30, 20], fill=WOOD2)
+    d.rectangle([3, 20, 6, 29], fill=WOOD2); d.rectangle([25, 20, 28, 29], fill=WOOD2)
+    return im
+
+
+def t_fireplace():
+    im, d = tile()
+    d.rectangle([2, 2, 29, 30], fill=STONE2); d.rectangle([4, 4, 27, 30], fill=STONE); d.rectangle([2, 2, 29, 5], fill=STONE3)
+    d.rectangle([8, 12, 23, 30], fill=INK)
+    d.polygon([(16, 14), (11, 28), (21, 28)], fill=ORANGE); d.polygon([(16, 19), (13, 28), (19, 28)], fill=YELLOW)
+    return im
+
+
+def t_stove():
+    im, d = tile()
+    d.rectangle([4, 6, 27, 30], fill=INK); d.rectangle([5, 7, 26, 29], fill=STONE2)
+    d.rectangle([4, 4, 27, 8], fill=INK); d.rectangle([6, 2, 25, 4], fill=STONE2)
+    d.rectangle([8, 16, 23, 27], fill=INK); d.rectangle([10, 18, 21, 25], fill=ORANGE); d.rectangle([14, 10, 17, 11], fill=YELLOW)
+    d.rectangle([13, 0, 18, 2], fill=INK)
+    return im
+
+
+def t_counter():
+    im, d = tile()
+    d.rectangle([0, 8, 31, 12], fill=CREAM); d.rectangle([0, 12, 31, 30], fill=WOOD2)
+    d.rectangle([2, 14, 14, 28], fill=WOOD); d.rectangle([17, 14, 29, 28], fill=WOOD)
+    d.rectangle([13, 18, 13, 22], fill=YELLOW); d.rectangle([18, 18, 18, 22], fill=YELLOW)
+    return im
+
+
+def t_cabinet():
+    im, d = tile()
+    d.rectangle([3, 3, 28, 30], fill=WOOD2); d.rectangle([5, 5, 26, 16], fill=WATER); d.line([(15, 5), (15, 16)], fill=WOOD2)
+    d.rectangle([5, 18, 26, 28], fill=WOOD); d.line([(15, 18), (15, 28)], fill=WOOD3); d.rectangle([13, 22, 13, 24], fill=YELLOW)
+    d.rectangle([7, 7, 10, 9], fill=FOAM)
+    return im
+
+
+def t_plant_big():
+    im, d = tile()
+    d.rectangle([9, 21, 22, 30], fill=DIRT2); d.rectangle([8, 19, 23, 22], fill=DIRT)
+    for ang in (-11, -6, 0, 6, 11): d.line([(16, 20), (16 + ang, 5 + abs(ang) // 2)], fill=LEAF, width=3)
+    d.ellipse([12, 4, 20, 12], fill=LEAF3)
+    return im
+
+
+def t_painting():
+    im, d = tile()
+    d.rectangle([3, 4, 28, 24], fill=WOOD3); d.rectangle([5, 6, 26, 22], fill=WATER)
+    d.rectangle([5, 15, 26, 22], fill=LEAF); d.polygon([(5, 22), (13, 10), (21, 22)], fill=STONE); d.ellipse([19, 8, 24, 13], fill=YELLOW)
+    return im
+
+
+def t_clock():
+    im, d = tile()
+    d.ellipse([7, 5, 24, 22], fill=WOOD2); d.ellipse([9, 7, 22, 20], fill=WHITE)
+    d.line([(15, 13), (15, 9)], fill=INK); d.line([(15, 13), (19, 15)], fill=INK); d.rectangle([13, 23, 17, 28], fill=YELLOW)
+    return im
+
+
+def t_curtains():
+    """Window with curtains. Opaque like the window tile, so it goes on `decoration` over a wall."""
+    im, d = tile(WALL)
+    d.rectangle([4, 4, 27, 27], fill=WOOD2); d.rectangle([6, 6, 25, 25], fill=WATER)
+    d.rectangle([4, 2, 27, 4], fill=WOOD3)
+    for x0, x1 in ((6, 12), (19, 25)):
+        d.rectangle([x0, 5, x1, 26], fill=RED)
+        for x in range(x0 + 1, x1, 2): d.line([(x, 6), (x, 25)], fill=AWN_R2)
+    return im
+
+
+def t_side_table():
+    im, d = tile()
+    d.rectangle([9, 14, 22, 17], fill=WOOD); d.rectangle([11, 17, 13, 29], fill=WOOD2); d.rectangle([18, 17, 20, 29], fill=WOOD2)
+    d.rectangle([15, 8, 16, 13], fill=WHITE); d.point((15, 7), fill=YELLOW); d.point((16, 6), fill=ORANGE)
+    return im
+
+
+def t_bathtub():
+    im, d = tile()
+    d.rectangle([1, 10, 30, 28], fill=WHITE); d.rectangle([3, 12, 28, 24], fill=WATER); d.rectangle([3, 12, 28, 14], fill=FOAM)
+    d.rectangle([1, 10, 30, 11], fill=STONE3); d.rectangle([3, 28, 6, 30], fill=STONE2); d.rectangle([25, 28, 28, 30], fill=STONE2)
+    d.rectangle([26, 5, 27, 10], fill=YELLOW)
+    return im
+
+
+def t_armchair():
+    im, d = tile()
+    d.rectangle([5, 4, 26, 14], fill=CARPET_B2); d.rectangle([3, 12, 28, 26], fill=CARPET_B)
+    d.rectangle([3, 12, 7, 26], fill=CARPET_B2); d.rectangle([24, 12, 28, 26], fill=CARPET_B2)
+    d.rectangle([8, 16, 23, 24], fill=rgb("#6f92d8")); d.rectangle([5, 26, 8, 30], fill=WOOD2); d.rectangle([23, 26, 26, 30], fill=WOOD2)
+    return im
+
+
+def t_mirror():
+    im, d = tile()
+    d.rectangle([7, 2, 24, 30], fill=WOOD2); d.rectangle([9, 4, 22, 28], fill=FOAM)
+    d.line([(11, 9), (14, 6)], fill=WHITE); d.line([(11, 14), (17, 7)], fill=WHITE); d.rectangle([9, 24, 22, 28], fill=WATER)
+    return im
+
+
+def house_tiles():
+    """House interiors, ids 91-117: wall styles, floors and furniture."""
+    s = lambda n: seeded(200 + n)
+    return [
+        ("house_wall_wood", t_house_wall("wood", s(0))), ("house_wall_brick", t_house_wall("brick", s(1))),
+        ("house_wall_plaster", t_house_wall("plaster", s(2))), ("house_wall_log", t_house_wall("log", s(3))),
+        ("wall_trim", t_wall_trim()),
+        ("floor_plank_dark", t_floor_plank_dark(s(4))), ("floor_carpet_blue", t_carpet(CARPET_B, CARPET_B2)),
+        ("floor_carpet_green", t_carpet(CARPET_G, CARPET_G2)), ("floor_checker", t_floor_checker()),
+        ("floor_flagstone", t_flagstone(s(5))), ("floor_herringbone", t_herringbone()),
+        ("wardrobe", t_wardrobe()), ("dresser", t_dresser()), ("stool", t_stool()), ("bench", t_bench()),
+        ("fireplace", t_fireplace()), ("stove", t_stove()), ("counter", t_counter()), ("cabinet", t_cabinet()),
+        ("plant_big", t_plant_big()), ("painting", t_painting()), ("wall_clock", t_clock()),
+        ("curtains", t_curtains()), ("side_table_candle", t_side_table()), ("bathtub", t_bathtub()),
+        ("armchair", t_armchair()), ("mirror", t_mirror()),
+    ]
+
+
 def build_tiles():
     r = random.Random(11)
-    return [
+    tiles = [
         ("grass", t_grass(r)), ("grass_b", t_grass(r, 1)), ("grass_flowers", t_grass(r, 2)),
         ("dirt_path", t_dirt(r)), ("dirt_path_pebbles", t_dirt(r, 1)),
         ("sand", t_sand(r)), ("sand_ripples", t_sand(r, 1)), ("water", t_water(r)),
@@ -268,6 +890,12 @@ def build_tiles():
         ("bed", t_bed()), ("table", t_table()), ("chair", t_chair()), ("chest", t_chest()),
         ("bookshelf", t_shelf()), ("lamp", t_lamp()), ("sign", t_sign()), ("barrel", t_barrel()),
     ]
+    # New tiles are APPENDED below, one group per task. Never reorder. Each new tile uses its own
+    # seeded RNG (see seeded()), so the noise of earlier tiles never changes.
+    tiles += city_tiles()
+    tiles += wilderness_tiles()
+    tiles += house_tiles()
+    return tiles
 
 
 def extrude(t):
@@ -366,8 +994,46 @@ TUNIC, TUNIC2, PANTS, BOOT = rgb("#4f9fe8"), rgb("#3a7fc4"), rgb("#6b5a8e"), rgb
 HAIR, HAIR2 = rgb("#c8c8c8"), rgb("#9a9a9a")   # grey: tint in engine
 
 
-def player_frame(direction, frame):
-    """Return (body, hair) 32x32 layers. frame 0/2 = step, 1 = stand."""
+# Extra hair styles, same grid and grey tint rule as player_hair.png. Style 0 is the original.
+HAIR_STYLES = {0: "player_hair.png", 1: "player_hair_short.png", 2: "player_hair_ponytail.png"}
+
+
+def hair_style(h, style, direction, bob, step, sx):
+    """Draw hair style 1 (short, cropped) or 2 (ponytail) on ImageDraw h. Head box is x 9-22, y 3-15 (+bob)."""
+    if style == 1:
+        if direction == "down":
+            h.rectangle([9, 2 + bob, 22, 5 + bob], fill=HAIR); h.rectangle([9, 6 + bob, 22, 6 + bob], fill=HAIR2)
+            h.rectangle([9, 6 + bob, 10, 8 + bob], fill=HAIR); h.rectangle([21, 6 + bob, 22, 8 + bob], fill=HAIR)
+            for x in (12, 14, 17, 19): h.point((x, 6 + bob), fill=HAIR)     # spiky fringe
+        elif direction == "up":
+            h.rectangle([9, 2 + bob, 22, 11 + bob], fill=HAIR); h.rectangle([9, 10 + bob, 22, 11 + bob], fill=HAIR2)
+        else:
+            bx0, bx1 = (9, 14) if sx > 0 else (17, 22)
+            h.rectangle([9, 2 + bob, 22, 6 + bob], fill=HAIR); h.rectangle([bx0, 6 + bob, bx1, 10 + bob], fill=HAIR)
+            h.rectangle([bx0, 10 + bob, bx1, 10 + bob], fill=HAIR2)
+            fx = 20 if sx > 0 else 9
+            h.rectangle([fx, 6 + bob, fx + 2, 6 + bob], fill=HAIR2)          # fringe over the brow
+    else:  # 2: ponytail
+        sw = step * sx                                                      # tail swings with the step
+        if direction == "down":
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([8, 7 + bob, 9, 13 + bob], fill=HAIR)
+            h.rectangle([22, 7 + bob, 23, 13 + bob], fill=HAIR); h.rectangle([10, 7 + bob, 21, 7 + bob], fill=HAIR2)
+            h.rectangle([7, 7 + bob, 8, 9 + bob], fill=HAIR2); h.rectangle([23, 7 + bob, 24, 9 + bob], fill=HAIR2)  # tie ends
+        elif direction == "up":
+            h.rectangle([8, 2 + bob, 23, 14 + bob], fill=HAIR); h.rectangle([8, 13 + bob, 23, 14 + bob], fill=HAIR2)
+            h.rectangle([14, 6 + bob, 17, 7 + bob], fill=HAIR2)               # tie
+            h.rectangle([14 + step, 15 + bob, 17 + step, 24 + bob], fill=HAIR); h.rectangle([16 + step, 15 + bob, 17 + step, 24 + bob], fill=HAIR2)
+        else:
+            bx0, bx1 = (8, 17) if sx > 0 else (14, 23)
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([bx0, 7 + bob, bx1, 11 + bob], fill=HAIR)
+            h.rectangle([bx0, 11 + bob, bx1, 11 + bob], fill=HAIR2)
+            tx = 4 if sx > 0 else 25                                         # tail sticks out behind the head
+            h.rectangle([tx + sw, 8 + bob, tx + sw + 3, 19 + bob], fill=HAIR); h.rectangle([tx + sw, 17 + bob, tx + sw + 3, 19 + bob], fill=HAIR2)
+            h.rectangle([tx + sw + (3 if sx > 0 else -1), 8 + bob, tx + sw + (4 if sx > 0 else 0), 9 + bob], fill=HAIR2)  # tie
+
+
+def player_frame(direction, frame, style=0):
+    """Return (body, hair) 32x32 layers. frame 0/2 = step, 1 = stand. style: 0 = default hair, see HAIR_STYLES."""
     body, hair = Image.new("RGBA", (S, S), CLEAR), Image.new("RGBA", (S, S), CLEAR)
     b, h = ImageDraw.Draw(body), ImageDraw.Draw(hair)
     step = (-1, 0, 1)[frame]           # -1 left foot fwd, +1 right foot fwd
@@ -404,15 +1070,18 @@ def player_frame(direction, frame):
         ex = 19 if sx > 0 else 12
         b.rectangle([ex, 9 + bob, ex + 1, 11 + bob], fill=INK)
     # hair layer
-    if direction == "down":
-        h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([8, 7 + bob, 10, 11 + bob], fill=HAIR)
-        h.rectangle([21, 7 + bob, 23, 11 + bob], fill=HAIR); h.rectangle([10, 7 + bob, 21, 7 + bob], fill=HAIR2)
-    elif direction == "up":
-        h.rectangle([8, 2 + bob, 23, 14 + bob], fill=HAIR); h.rectangle([8, 13 + bob, 23, 14 + bob], fill=HAIR2)
+    if style == 0:
+        if direction == "down":
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([8, 7 + bob, 10, 11 + bob], fill=HAIR)
+            h.rectangle([21, 7 + bob, 23, 11 + bob], fill=HAIR); h.rectangle([10, 7 + bob, 21, 7 + bob], fill=HAIR2)
+        elif direction == "up":
+            h.rectangle([8, 2 + bob, 23, 14 + bob], fill=HAIR); h.rectangle([8, 13 + bob, 23, 14 + bob], fill=HAIR2)
+        else:
+            bx0, bx1 = (8, 17) if sx > 0 else (14, 23)
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([bx0, 7 + bob, bx1, 13 + bob], fill=HAIR)
+            h.rectangle([bx0, 13 + bob, bx1, 13 + bob], fill=HAIR2)
     else:
-        bx0, bx1 = (8, 17) if sx > 0 else (14, 23)
-        h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([bx0, 7 + bob, bx1, 13 + bob], fill=HAIR)
-        h.rectangle([bx0, 13 + bob, bx1, 13 + bob], fill=HAIR2)
+        hair_style(h, style, direction, bob, step, sx)
     return body, hair
 
 
@@ -456,6 +1125,26 @@ def boar_frame(f):  # faces right
     return im
 
 
+def write_hair_styles(bodyl):
+    """Write player_hair_short.png and player_hair_ponytail.png (96x128, grey, same grid as player_hair.png)
+    and hair_preview.png: one row per style, 12 frames (4 directions x 3 walk frames), body + hair, 3x."""
+    dirs = ("down", "left", "right", "up")
+    prev = Image.new("RGBA", (12 * S, len(HAIR_STYLES) * S), rgb("#8fd0a0"))
+    for style, name in HAIR_STYLES.items():
+        sheet = Image.new("RGBA", (3 * S, 4 * S), CLEAR)
+        for r, dn in enumerate(dirs):
+            for f in range(3):
+                sheet.paste(player_frame(dn, f, style)[1], (f * S, r * S))
+        if style:
+            sheet.save(os.path.join(HERE, name))
+        for r in range(4):
+            for f in range(3):
+                cell = (r * 3 + f) * S
+                prev.alpha_composite(bodyl.crop((f * S, r * S, f * S + S, r * S + S)), (cell, style * S))
+                prev.alpha_composite(sheet.crop((f * S, r * S, f * S + S, r * S + S)), (cell, style * S))
+    prev.resize((prev.width * 3, prev.height * 3), Image.NEAREST).save(os.path.join(HERE, "hair_preview.png"))
+
+
 def write_sprites():
     dirs = ("down", "left", "right", "up")
     C, R = 6, 4
@@ -472,6 +1161,7 @@ def write_sprites():
         sheet.alpha_composite(boar_frame(f), ((3 + f) * S, 2 * S))
     sheet.save(os.path.join(HERE, "sprites.png"))
     bodyl.save(os.path.join(HERE, "player_body.png")); hairl.save(os.path.join(HERE, "player_hair.png"))
+    write_hair_styles(bodyl)
     prev = Image.new("RGBA", sheet.size, rgb("#8fd0a0")); prev.alpha_composite(sheet)
     prev.resize((sheet.width * 4, sheet.height * 4), Image.NEAREST).save(os.path.join(HERE, "sprites_preview.png"))
 

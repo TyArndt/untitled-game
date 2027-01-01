@@ -9,7 +9,7 @@ Rebuild (needs Python and Pillow):
 
 ## Tiles: `tileset.png` + `tileset.tsj`
 
-- Tile size 32x32. 8 columns, 4 rows, 32 tiles. Image 272x136.
+- Tile size 32x32. 8 columns, 15 rows, 118 tiles (ids 0-117). Image 272x510. Ids 32-117 were appended: city 32-60, wilderness 61-90, house 91-117 (names in `tileset.tsj`, full list in `docs/ART_PIPELINE.md` 2.1).
 - Each tile has 1px extruded padding (edge pixels repeated). Cell = 34x34.
 - Tiled settings: `margin` 1, `spacing` 2. Tile `id` = row*8 + col. Map GID = id + 1 (firstgid 1).
 - Each tile's name is in `tileset.tsj` (`type` field).
@@ -25,7 +25,7 @@ Rebuild (needs Python and Pillow):
 | 6 | sand_ripples | 14 | floor_tile | 22 | window | 30 | sign |
 | 7 | water | 15 | rug | 23 | fence | 31 | barrel |
 
-Tiles 16-20 and 23-31 are transparent overlays: use them on the decoration or overhead layer.
+Tiles 16-20 and 23-31 (and many of the new ones, see the pipeline doc) are transparent overlays: use them on the decoration or overhead layer.
 
 ## Map: `sample_map.tmj`
 
@@ -60,7 +60,7 @@ Monsters (cols 3-5, three frames each, cycle 0 1 2 1):
 The player block is also saved as two layers in the same 3x4 layout (96x128):
 
 - `player_body.png`: skin, tunic, pants, boots.
-- `player_hair.png`: hair only, in grey. Tint it in the engine for hair color.
+- `player_hair.png`: hair only, in grey. Tint it in the engine for hair color. Two more styles, same grid: `player_hair_short.png`, `player_hair_ponytail.png` (preview: `hair_preview.png`).
 
 Later layers (armor, hats) should use the same 3x4 layout and draw on top in order: body, clothing, hair.
 

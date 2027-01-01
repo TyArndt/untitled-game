@@ -5,13 +5,13 @@
  "name": "placeholder",
  "image": "tileset.png",
  "imagewidth": 272,
- "imageheight": 136,
+ "imageheight": 510,
  "tilewidth": 32,
  "tileheight": 32,
  "margin": 1,
  "spacing": 2,
  "columns": 8,
- "tilecount": 32,
+ "tilecount": 118,
  "tiles": [
   {
    "id": 0,
@@ -140,6 +140,350 @@
   {
    "id": 31,
    "type": "barrel"
+  },
+  {
+   "id": 32,
+   "type": "road_paved"
+  },
+  {
+   "id": 33,
+   "type": "road_paved_b"
+  },
+  {
+   "id": 34,
+   "type": "road_crosswalk"
+  },
+  {
+   "id": 35,
+   "type": "curb_n"
+  },
+  {
+   "id": 36,
+   "type": "curb_s"
+  },
+  {
+   "id": 37,
+   "type": "curb_w"
+  },
+  {
+   "id": 38,
+   "type": "curb_e"
+  },
+  {
+   "id": 39,
+   "type": "plaza_tile"
+  },
+  {
+   "id": 40,
+   "type": "shopfront_general"
+  },
+  {
+   "id": 41,
+   "type": "shopfront_smith"
+  },
+  {
+   "id": 42,
+   "type": "shopfront_potion"
+  },
+  {
+   "id": 43,
+   "type": "shopfront_inn"
+  },
+  {
+   "id": 44,
+   "type": "shop_door"
+  },
+  {
+   "id": 45,
+   "type": "awning_red"
+  },
+  {
+   "id": 46,
+   "type": "awning_blue"
+  },
+  {
+   "id": 47,
+   "type": "stall_fruit"
+  },
+  {
+   "id": 48,
+   "type": "stall_fish"
+  },
+  {
+   "id": 49,
+   "type": "stall_cloth"
+  },
+  {
+   "id": 50,
+   "type": "stall_canopy_red"
+  },
+  {
+   "id": 51,
+   "type": "stall_canopy_blue"
+  },
+  {
+   "id": 52,
+   "type": "crate"
+  },
+  {
+   "id": 53,
+   "type": "sack"
+  },
+  {
+   "id": 54,
+   "type": "signpost_left"
+  },
+  {
+   "id": 55,
+   "type": "signpost_right"
+  },
+  {
+   "id": 56,
+   "type": "hanging_sword"
+  },
+  {
+   "id": 57,
+   "type": "hanging_potion"
+  },
+  {
+   "id": 58,
+   "type": "hanging_bed"
+  },
+  {
+   "id": 59,
+   "type": "street_lamp"
+  },
+  {
+   "id": 60,
+   "type": "well"
+  },
+  {
+   "id": 61,
+   "type": "forest_floor"
+  },
+  {
+   "id": 62,
+   "type": "forest_floor_b"
+  },
+  {
+   "id": 63,
+   "type": "pine_tree"
+  },
+  {
+   "id": 64,
+   "type": "pine_canopy"
+  },
+  {
+   "id": 65,
+   "type": "dead_tree"
+  },
+  {
+   "id": 66,
+   "type": "stump"
+  },
+  {
+   "id": 67,
+   "type": "log"
+  },
+  {
+   "id": 68,
+   "type": "mushrooms"
+  },
+  {
+   "id": 69,
+   "type": "fern"
+  },
+  {
+   "id": 70,
+   "type": "tall_grass"
+  },
+  {
+   "id": 71,
+   "type": "swamp_mud"
+  },
+  {
+   "id": 72,
+   "type": "swamp_water"
+  },
+  {
+   "id": 73,
+   "type": "swamp_water_b"
+  },
+  {
+   "id": 74,
+   "type": "lily_pads"
+  },
+  {
+   "id": 75,
+   "type": "reeds"
+  },
+  {
+   "id": 76,
+   "type": "cattails"
+  },
+  {
+   "id": 77,
+   "type": "bog_bubbles"
+  },
+  {
+   "id": 78,
+   "type": "mangrove_roots"
+  },
+  {
+   "id": 79,
+   "type": "cliff_top"
+  },
+  {
+   "id": 80,
+   "type": "cliff_face"
+  },
+  {
+   "id": 81,
+   "type": "cliff_face_b"
+  },
+  {
+   "id": 82,
+   "type": "cliff_base"
+  },
+  {
+   "id": 83,
+   "type": "cliff_corner_l"
+  },
+  {
+   "id": 84,
+   "type": "cliff_corner_r"
+  },
+  {
+   "id": 85,
+   "type": "boulder"
+  },
+  {
+   "id": 86,
+   "type": "pond_deep"
+  },
+  {
+   "id": 87,
+   "type": "pond_edge_n"
+  },
+  {
+   "id": 88,
+   "type": "pond_edge_s"
+  },
+  {
+   "id": 89,
+   "type": "pond_edge_w"
+  },
+  {
+   "id": 90,
+   "type": "pond_edge_e"
+  },
+  {
+   "id": 91,
+   "type": "house_wall_wood"
+  },
+  {
+   "id": 92,
+   "type": "house_wall_brick"
+  },
+  {
+   "id": 93,
+   "type": "house_wall_plaster"
+  },
+  {
+   "id": 94,
+   "type": "house_wall_log"
+  },
+  {
+   "id": 95,
+   "type": "wall_trim"
+  },
+  {
+   "id": 96,
+   "type": "floor_plank_dark"
+  },
+  {
+   "id": 97,
+   "type": "floor_carpet_blue"
+  },
+  {
+   "id": 98,
+   "type": "floor_carpet_green"
+  },
+  {
+   "id": 99,
+   "type": "floor_checker"
+  },
+  {
+   "id": 100,
+   "type": "floor_flagstone"
+  },
+  {
+   "id": 101,
+   "type": "floor_herringbone"
+  },
+  {
+   "id": 102,
+   "type": "wardrobe"
+  },
+  {
+   "id": 103,
+   "type": "dresser"
+  },
+  {
+   "id": 104,
+   "type": "stool"
+  },
+  {
+   "id": 105,
+   "type": "bench"
+  },
+  {
+   "id": 106,
+   "type": "fireplace"
+  },
+  {
+   "id": 107,
+   "type": "stove"
+  },
+  {
+   "id": 108,
+   "type": "counter"
+  },
+  {
+   "id": 109,
+   "type": "cabinet"
+  },
+  {
+   "id": 110,
+   "type": "plant_big"
+  },
+  {
+   "id": 111,
+   "type": "painting"
+  },
+  {
+   "id": 112,
+   "type": "wall_clock"
+  },
+  {
+   "id": 113,
+   "type": "curtains"
+  },
+  {
+   "id": 114,
+   "type": "side_table_candle"
+  },
+  {
+   "id": 115,
+   "type": "bathtub"
+  },
+  {
+   "id": 116,
+   "type": "armchair"
+  },
+  {
+   "id": 117,
+   "type": "mirror"
   }
  ]
 }
