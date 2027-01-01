@@ -33,6 +33,11 @@ services:
     command: pnpm --filter @game/server dev
     environment:
       PORT: 3000
+      # tsx watch (chokidar): poll, because Windows bind mounts send no file change events.
+      CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-true}
+      CHOKIDAR_INTERVAL: ${WATCH_INTERVAL_MS:-300}
+      # Browser origins allowed to open the WebSocket. Follows CLIENT_PORT unless set in .env.
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${CLIENT_PORT:-5173},http://127.0.0.1:${CLIENT_PORT:-5173}}
       DATABASE_URL: postgres://${POSTGRES_USER:-game}:${POSTGRES_PASSWORD:-change-me-dev-only}@postgres:5432/${POSTGRES_DB:-game}
     ports:
       - '${SERVER_PORT:-3000}:3000'
@@ -43,6 +48,13 @@ services:
   client:
     <<: *app
     command: pnpm --filter @game/client dev
+    environment:
+      # Vite forwards /ws here, so the browser only talks to the client port.
+      SERVER_URL: http://server:3000
+      WATCH_POLLING: ${WATCH_POLLING:-true}
+      WATCH_INTERVAL_MS: ${WATCH_INTERVAL_MS:-300}
+    depends_on:
+      - server
     ports:
       - '${CLIENT_PORT:-5173}:5173'
 

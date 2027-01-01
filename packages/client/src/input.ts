@@ -15,6 +15,7 @@ const KEYS: Record<string, Direction> = {
 /** Keyboard, arrow pad and pointer input. The game samples it once per tick. */
 export class Input {
   private readonly stack = new DirectionStack();
+  private presses: Direction[] = [];
   private click: { clientX: number; clientY: number } | null = null;
 
   constructor(canvas: HTMLElement, pad: HTMLElement | null) {
@@ -22,7 +23,10 @@ export class Input {
       const dir = KEYS[e.code];
       if (!dir || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
-      if (!e.repeat) this.stack.press(e.code, dir);
+      if (!e.repeat) {
+        this.stack.press(e.code, dir);
+        this.presses.push(dir);
+      }
     });
     window.addEventListener('keyup', (e) => this.stack.release(e.code));
     window.addEventListener('blur', () => this.stack.clear());
@@ -39,6 +43,7 @@ export class Input {
         e.preventDefault();
         button.setPointerCapture(e.pointerId);
         this.stack.press(id, dir);
+        this.presses.push(dir);
       });
       const up = (): void => this.stack.release(id);
       button.addEventListener('pointerup', up);
@@ -50,6 +55,13 @@ export class Input {
 
   held(): Direction | null {
     return this.stack.current();
+  }
+
+  /** Every key or pad press since the previous call, oldest first. A tap is never lost. */
+  takePresses(): Direction[] {
+    const p = this.presses;
+    this.presses = [];
+    return p;
   }
 
   /** The last click or tap since the previous call, in screen coordinates. */
