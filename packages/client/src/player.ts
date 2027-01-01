@@ -1,5 +1,5 @@
 import { DIRECTIONS, type Direction } from '@game/shared';
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite, Text, type Texture } from 'pixi.js';
 import type { World } from './assets.js';
 import { hairTint } from './hair.js';
 
@@ -12,6 +12,7 @@ export class PlayerSprite extends Container {
   private readonly sheets: Record<'body' | 'hair', Texture[][]>;
   private readonly sprites = { body: new Sprite(), hair: new Sprite() };
   private pose = '';
+  private nameTag: Text | null = null;
 
   constructor(
     private readonly world: World,
@@ -19,8 +20,32 @@ export class PlayerSprite extends Container {
   ) {
     super({ label: 'player' });
     this.sheets = { body: world.body, hair: world.hair };
-    this.sprites.hair.tint = hairTint(hairColor); // tint the hair sprite only, never the container
+    this.setHair(hairColor);
     this.setPose('down', IDLE);
+  }
+
+  setHair(color: number): void {
+    this.sprites.hair.tint = hairTint(color); // tint the hair sprite only, never the container
+  }
+
+  /** Name above the head. Drawn at 4x so it stays sharp when the camera zooms in. */
+  setName(name: string): void {
+    if (!this.nameTag) {
+      this.nameTag = new Text({
+        text: name,
+        resolution: 4,
+        style: {
+          fontFamily: 'sans-serif',
+          fontSize: 8,
+          fill: 0xfffaf0,
+          stroke: { color: 0x3b2f3f, width: 2 },
+        },
+      });
+      this.nameTag.anchor.set(0.5, 1);
+      this.nameTag.position.set(16, 2); // centred over the 32 px sprite, on the top of the head
+    }
+    this.nameTag.text = name;
+    this.addChild(this.nameTag);
   }
 
   /** `col` is the walk frame column. Same (row, col) in every layer. */
@@ -36,6 +61,7 @@ export class PlayerSprite extends Container {
       sprite.texture = this.sheets[layer][row]?.[col] ?? sprite.texture;
       this.addChild(sprite);
     }
+    if (this.nameTag) this.addChild(this.nameTag); // removeChildren above dropped it
   }
 
   /** Pose for the n-th step taken, with progress 0..1 through the tick. Two poses per tile. */

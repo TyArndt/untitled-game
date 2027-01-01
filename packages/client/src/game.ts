@@ -1,4 +1,4 @@
-import { DEFAULT_HOLD_DELAY_MS, type Direction, type Point, tileToPixel } from '@game/shared';
+import { DEFAULT_HOLD_DELAY_MS, type Point } from '@game/shared';
 import { Application, Container } from 'pixi.js';
 import { loadWorld } from './assets.js';
 import { cameraOffset, chooseZoom } from './camera.js';
@@ -9,6 +9,8 @@ import { Connection, type Status } from './net.js';
 import { PathOverlay } from './path-overlay.js';
 import { overlayPoints } from './path-points.js';
 import { PlayerSprite } from './player.js';
+import { Remotes } from './remotes.js';
+import { Slide } from './slide.js';
 import { buildTilemap } from './tilemap.js';
 
 const STATUS_TEXT: Record<Status, string | null> = {
@@ -38,21 +40,20 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   const view = new Container({ label: 'world' });
   // Draw stack, bottom to top: ground, decoration, characters, overhead.
   const overlay = new PathOverlay(); // click-to-move line and marker: above ground, below player
-  view.addChild(below, overlay, player, above);
+  // Characters sort by their y, so one standing lower is drawn in front.
+  const characters = new Container({ label: 'characters', sortableChildren: true });
+  const remotes = new Remotes(world, characters);
+  characters.addChild(player);
+  view.addChild(below, overlay, characters, above);
   app.stage.addChild(view);
 
   const input = new Input(app.canvas, pad);
   const statusEl = document.getElementById('status');
 
   // Everything below is what the server last told us. The client sends intents only.
-  let pos: Point = { x: 0, y: 0 };
-  let facing: Direction = 'down';
+  const me = new Slide({ x: 0, y: 0 });
   let path: Point[] = [];
   let destination: Point | null = null;
-  let prev: Point = pos;
-  let moving = false;
-  let steps = 0;
-  let sinceUpdate = 0; // ms since the last state message
   let tickMs = FALLBACK_TICK_MS;
   const holdIntent = new HoldIntent(DEFAULT_HOLD_DELAY_MS); // the server's value arrives in welcome
   player.visible = false; // shown once the server has said where the player is
@@ -66,30 +67,31 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
       }
       if (status === 'offline') {
         // Nothing is confirmed any more. Stop walking and drop the route line.
-        moving = false;
+        me.stop();
         path = [];
         destination = null;
+        remotes.clear(); // the server tells us again who is near once we are back
       }
     },
     onMessage(msg) {
       if (msg.type === 'welcome') {
         tickMs = 1000 / msg.tickRate;
-        pos = prev = { x: msg.x, y: msg.y };
-        facing = msg.facing;
+        me.reset({ x: msg.x, y: msg.y }, msg.facing);
+        player.setHair(msg.hair);
+        player.setName(msg.name);
+        remotes.clear();
         path = [];
         destination = null;
-        moving = false;
         holdIntent.reset(msg.holdDelayMs); // a new server-side player holds nothing yet
         player.visible = true;
-      } else {
-        prev = pos;
-        pos = { x: msg.x, y: msg.y };
-        facing = msg.facing;
+      } else if (msg.type === 'state') {
+        me.apply({ x: msg.x, y: msg.y }, msg.facing, msg.moved);
         path = msg.path;
         destination = msg.dest;
-        moving = msg.moved;
-        if (moving) steps++;
-        sinceUpdate = 0;
+      } else {
+        for (const id of msg.despawn) remotes.despawn(id);
+        for (const s of msg.spawn) remotes.spawn(s);
+        for (const m of msg.move) remotes.move(m);
       }
     },
   });
@@ -118,22 +120,17 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
 
   app.ticker.add((ticker) => {
     sendIntents();
-    sinceUpdate += ticker.deltaMS;
-    // No update for a while means the player stopped (the server sends nothing while idle).
-    if (moving && sinceUpdate > tickMs * 1.5) moving = false;
-
     // Slide from the previous tile to the confirmed one over one tick. Only drawing is smoothed.
-    const progress = moving ? Math.min(1, sinceUpdate / tickMs) : 1;
-    const from = tileToPixel(prev, map.tileWidth);
-    const to = tileToPixel(pos, map.tileWidth);
-    const px = Math.round(from.x + (to.x - from.x) * progress);
-    const py = Math.round(from.y + (to.y - from.y) * progress);
+    // No update for 1.5 ticks means stopped (the server sends nothing while idle).
+    const { x: px, y: py, progress } = me.advance(ticker.deltaMS, tickMs, map.tileWidth);
     player.position.set(px, py);
-    if (moving) player.walk(facing, steps, progress);
-    else player.idle(facing);
+    player.zIndex = py;
+    if (me.moving) player.walk(me.facing, me.steps, progress);
+    else player.idle(me.facing);
+    remotes.update(ticker.deltaMS, tickMs, map.tileWidth);
 
     overlay.update(
-      overlayPoints({ x: px, y: py }, pos, path, map.tileWidth),
+      overlayPoints({ x: px, y: py }, me.pos, path, map.tileWidth),
       destination,
       map.tileWidth,
     );
