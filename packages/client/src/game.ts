@@ -1,8 +1,9 @@
-import { type Direction, type Point, tileToPixel } from '@game/shared';
+import { DEFAULT_HOLD_DELAY_MS, type Direction, type Point, tileToPixel } from '@game/shared';
 import { Application, Container } from 'pixi.js';
 import { loadWorld } from './assets.js';
 import { cameraOffset, chooseZoom } from './camera.js';
 import { DEFAULT_HAIR_COLOR, FALLBACK_TICK_MS, wsUrl } from './config.js';
+import { HoldIntent } from './hold-intent.js';
 import { Input } from './input.js';
 import { Connection, type Status } from './net.js';
 import { PathOverlay } from './path-overlay.js';
@@ -53,7 +54,7 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   let steps = 0;
   let sinceUpdate = 0; // ms since the last state message
   let tickMs = FALLBACK_TICK_MS;
-  let lastHeld: Direction | null = null;
+  const holdIntent = new HoldIntent(DEFAULT_HOLD_DELAY_MS); // the server's value arrives in welcome
   player.visible = false; // shown once the server has said where the player is
 
   const net = new Connection(wsUrl(), {
@@ -78,7 +79,7 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
         path = [];
         destination = null;
         moving = false;
-        lastHeld = null; // a new server-side player holds nothing yet
+        holdIntent.reset(msg.holdDelayMs); // a new server-side player holds nothing yet
         player.visible = true;
       } else {
         prev = pos;
@@ -101,10 +102,11 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
     };
   }
 
-  /** Send what the player wants: a changed held direction, or a click. Never a position. */
+  /** Send what the player wants: presses, holds past the delay, clicks. Never a position. */
   function sendIntents(): void {
-    const held = input.held();
-    if (held !== lastHeld && net.send({ type: 'hold', dir: held })) lastHeld = held;
+    for (const dir of input.takePresses()) net.send({ type: 'step', dir }); // a tap is one step
+    const hold = holdIntent.update(input.held(), performance.now());
+    if (hold) net.send({ type: 'hold', dir: hold.dir });
     const click = input.takeClick();
     if (click) {
       const t = screenToTile(click.clientX, click.clientY);
