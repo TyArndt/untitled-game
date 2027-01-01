@@ -1,16 +1,5 @@
 import type { Point } from '@game/shared';
 
-/** Destination of a click-to-move, or null when none is active. Client-only drawing state. */
-export function nextDestination(
-  dest: Point | null,
-  tick: { held: boolean; newPath: Point[] | null; pathLeft: number; moved: boolean },
-): Point | null {
-  if (tick.held) return null; // a movement key or the arrow pad cancels the click path
-  if (tick.newPath) return tick.newPath.at(-1) ?? null; // new click replaces it; empty path clears
-  if (tick.pathLeft === 0 && !tick.moved) return null; // arrived, or the path was dropped
-  return dest;
-}
-
 /**
  * Line points in pixels, through tile centres: the player's drawn position, the tile it is
  * sliding to, then the remaining path. Steps already walked are not in the list.

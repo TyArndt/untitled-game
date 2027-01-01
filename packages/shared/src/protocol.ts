@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { DIRECTIONS } from './tile.js';
+
+/** Largest tile coordinate the protocol accepts. The server still checks the real map bounds. */
+export const MAX_TILE_COORD = 4095;
+/** Longest path the server sends. Longer paths are cut off by the pathfinder's node budget first. */
+export const MAX_PATH_LENGTH = 256;
+
+const direction = z.enum(DIRECTIONS);
+const tileCoord = z.number().int().min(0).max(MAX_TILE_COORD);
+const point = z.strictObject({ x: tileCoord, y: tileCoord });
+
+/**
+ * Client to server. Intents only: the client never sends a position.
+ * `hold` stays in force on the server until the next `hold`.
+ */
+export const clientMessageSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('hold'), dir: direction.nullable() }),
+  z.strictObject({ type: z.literal('moveTo'), x: tileCoord, y: tileCoord }),
+]);
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
+/** Server to client. */
+export const serverMessageSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('welcome'),
+    playerId: z.string().min(1).max(64),
+    tickRate: z.number().min(1).max(20),
+    x: tileCoord,
+    y: tileCoord,
+    facing: direction,
+  }),
+  z.strictObject({
+    type: z.literal('state'),
+    tick: z.number().int().min(0),
+    x: tileCoord,
+    y: tileCoord,
+    facing: direction,
+    /** True when the player changed tile this tick. */
+    moved: z.boolean(),
+    /** Remaining click-to-move steps the server confirmed, next step first. */
+    path: z.array(point).max(MAX_PATH_LENGTH),
+    /** Final tile of the confirmed click-to-move path, or null. */
+    dest: point.nullable(),
+  }),
+]);
+export type ServerMessage = z.infer<typeof serverMessageSchema>;
+
+/** Parse one raw WebSocket payload. Returns null for anything invalid: callers drop it. */
+function parseWith<T>(schema: z.ZodType<T>, raw: unknown): T | null {
+  if (typeof raw !== 'string') return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const result = schema.safeParse(json);
+  return result.success ? result.data : null;
+}
+
+export const parseClientMessage = (raw: unknown): ClientMessage | null =>
+  parseWith(clientMessageSchema, raw);
+export const parseServerMessage = (raw: unknown): ServerMessage | null =>
+  parseWith(serverMessageSchema, raw);
