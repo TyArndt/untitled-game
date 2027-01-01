@@ -21,8 +21,10 @@ The full design is in `docs/GDD.md`. Read it before starting work, and update it
 - Alpha zones: starter city, low-danger wilderness, and housing zone.
 
 ## Status
-- Done: the GDD (`docs/GDD.md`) and this file.
-- Next: Task 1 (monorepo scaffold and tooling). Check that Node, pnpm, and git are installed first.
+- Done: the GDD (`docs/GDD.md`) and this file. Task 1 (monorepo scaffold, tooling, Docker dev environment; see `README.md`).
+- Dev environment: only Git and Docker Desktop are needed. Node 26, pnpm 10 and PostgreSQL run in containers. Local Node is optional (editor only).
+- Everything runs in Docker containers (Node 26, server, client, PostgreSQL) via `docker compose up`. Docker Desktop 29.10.2 and Compose 5.8.1 are installed (WSL2). `docker` is not on PATH in some shells; use `C:\Users\tyarn\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe`.
+- Next: Task 2 (rendering, offline movement, and input).
 - Open items: auction opening bid, consignment global versus per town, chest counts, more monsters, bosses, events, items, and audio.
 
 ## Hosting notes

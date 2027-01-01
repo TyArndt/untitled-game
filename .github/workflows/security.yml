@@ -1,0 +1,46 @@
+# This repo uses SHA-256 object IDs. actions/checkout cannot fetch them yet
+# (https://github.com/actions/checkout/issues/1843), so both jobs check out with
+# plain git. Switch back to actions/checkout (and the OSV reusable workflow) once
+# that issue is fixed.
+name: Security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 7 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep:1.190.0
+    steps:
+      - name: Check out (SHA-256)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git init -q --object-format=sha256 .
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA" # same value as github.sha
+          git checkout -q FETCH_HEAD
+      - run: semgrep scan --config p/default --error
+
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (SHA-256)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch -q --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA" # same value as github.sha
+          git checkout -q FETCH_HEAD
+      # Fails the job (non-zero exit) on any finding. No SARIF upload.
+      - run: docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:v2.8.1 scan source -r /src

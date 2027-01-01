@@ -1,0 +1,145 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.10.2",
+ "name": "placeholder",
+ "image": "tileset.png",
+ "imagewidth": 272,
+ "imageheight": 136,
+ "tilewidth": 32,
+ "tileheight": 32,
+ "margin": 1,
+ "spacing": 2,
+ "columns": 8,
+ "tilecount": 32,
+ "tiles": [
+  {
+   "id": 0,
+   "type": "grass"
+  },
+  {
+   "id": 1,
+   "type": "grass_b"
+  },
+  {
+   "id": 2,
+   "type": "grass_flowers"
+  },
+  {
+   "id": 3,
+   "type": "dirt_path"
+  },
+  {
+   "id": 4,
+   "type": "dirt_path_pebbles"
+  },
+  {
+   "id": 5,
+   "type": "sand"
+  },
+  {
+   "id": 6,
+   "type": "sand_ripples"
+  },
+  {
+   "id": 7,
+   "type": "water"
+  },
+  {
+   "id": 8,
+   "type": "water_b"
+  },
+  {
+   "id": 9,
+   "type": "stone"
+  },
+  {
+   "id": 10,
+   "type": "cobble"
+  },
+  {
+   "id": 11,
+   "type": "wall"
+  },
+  {
+   "id": 12,
+   "type": "roof"
+  },
+  {
+   "id": 13,
+   "type": "floor_wood"
+  },
+  {
+   "id": 14,
+   "type": "floor_tile"
+  },
+  {
+   "id": 15,
+   "type": "rug"
+  },
+  {
+   "id": 16,
+   "type": "tree_trunk"
+  },
+  {
+   "id": 17,
+   "type": "tree_canopy"
+  },
+  {
+   "id": 18,
+   "type": "bush"
+  },
+  {
+   "id": 19,
+   "type": "rock"
+  },
+  {
+   "id": 20,
+   "type": "flower_pot"
+  },
+  {
+   "id": 21,
+   "type": "door"
+  },
+  {
+   "id": 22,
+   "type": "window"
+  },
+  {
+   "id": 23,
+   "type": "fence"
+  },
+  {
+   "id": 24,
+   "type": "bed"
+  },
+  {
+   "id": 25,
+   "type": "table"
+  },
+  {
+   "id": 26,
+   "type": "chair"
+  },
+  {
+   "id": 27,
+   "type": "chest"
+  },
+  {
+   "id": 28,
+   "type": "bookshelf"
+  },
+  {
+   "id": 29,
+   "type": "lamp"
+  },
+  {
+   "id": 30,
+   "type": "sign"
+  },
+  {
+   "id": 31,
+   "type": "barrel"
+  }
+ ]
+}
