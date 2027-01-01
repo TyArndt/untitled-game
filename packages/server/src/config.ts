@@ -1,4 +1,4 @@
-import { DEFAULT_TICK_RATE } from '@game/shared';
+import { DEFAULT_HOLD_DELAY_MS, DEFAULT_TICK_RATE } from '@game/shared';
 import { z } from 'zod';
 
 const list = z.string().transform((s) =>
@@ -23,6 +23,8 @@ const schema = z.object({
   HEARTBEAT_MS: z.coerce.number().int().min(50).default(15000),
   /** Slow clients: close a connection that has more than this many bytes waiting to be sent. */
   MAX_BUFFERED_BYTES: z.coerce.number().int().min(1024).default(65536),
+  /** A key held this long counts as a hold, not a tap. Sent to clients. Keep it above one tick. */
+  HOLD_DELAY_MS: z.coerce.number().int().min(0).max(5000).default(DEFAULT_HOLD_DELAY_MS),
   /** Tiled map to load. Defaults to the sample map in assets/. */
   MAP_PATH: z.string().optional(),
 });
@@ -36,6 +38,7 @@ export interface ServerConfig {
   rateLimitBurst: number;
   heartbeatMs: number;
   maxBufferedBytes: number;
+  holdDelayMs: number;
   mapPath: string | undefined;
 }
 
@@ -56,6 +59,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     rateLimitBurst: c.RATE_LIMIT_BURST,
     heartbeatMs: c.HEARTBEAT_MS,
     maxBufferedBytes: c.MAX_BUFFERED_BYTES,
+    holdDelayMs: c.HOLD_DELAY_MS,
     mapPath: c.MAP_PATH,
   };
 }

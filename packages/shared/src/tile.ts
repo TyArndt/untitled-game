@@ -3,6 +3,9 @@ export const TILE_SIZE = 32;
 /** Default server and client tick rate, in ticks per second (GDD 13: about 4 to 5). */
 export const DEFAULT_TICK_RATE = 5;
 
+/** A key down longer than this is a hold, not a tap. Above one tick at the default rate. */
+export const DEFAULT_HOLD_DELAY_MS = 250;
+
 export const DIRECTIONS = ['down', 'left', 'right', 'up'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 

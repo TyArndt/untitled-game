@@ -4,7 +4,11 @@ import { loadCollisionGrid } from './map.js';
 import { World } from './world.js';
 
 const config = loadConfig();
-const world = new World(await loadCollisionGrid(config.mapPath), config.tickRate);
+const world = new World(
+  await loadCollisionGrid(config.mapPath),
+  config.tickRate,
+  config.holdDelayMs,
+);
 const app = createApp(config, world);
 const port = await app.start();
 console.log(

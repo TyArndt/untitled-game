@@ -11,6 +11,9 @@ import {
   type ServerMessage,
 } from '@game/shared';
 
+/** Taps waiting for a tick. More than this in one tick is button mashing and is dropped. */
+export const MAX_QUEUED_STEPS = 3;
+
 export interface Player {
   id: string;
   state: MovementState;
@@ -18,6 +21,8 @@ export interface Player {
   dest: Point | null;
   /** Direction held. Stays until the client sends another `hold`. */
   held: Direction | null;
+  /** Presses waiting for a tick. Each one is exactly one step. */
+  steps: Direction[];
   /** Latest click target, taken on the next tick. */
   target: Point | null;
   /** Moved on the previous tick. Used to send one last update when the player stops. */
@@ -36,6 +41,7 @@ export class World {
   constructor(
     readonly grid: CollisionGrid,
     readonly tickRate: number,
+    readonly holdDelayMs: number,
   ) {}
 
   get size(): number {
@@ -49,6 +55,7 @@ export class World {
       state: { ...spawn, facing: 'down', path: [] },
       dest: null,
       held: null,
+      steps: [],
       target: null,
       wasMoving: false,
       send,
@@ -58,6 +65,7 @@ export class World {
       type: 'welcome',
       playerId: id,
       tickRate: this.tickRate,
+      holdDelayMs: this.holdDelayMs,
       x: spawn.x,
       y: spawn.y,
       facing: 'down',
@@ -72,7 +80,9 @@ export class World {
   /** Record a validated intent. Nothing moves until the next tick. */
   handle(player: Player, msg: ClientMessage): void {
     if (msg.type === 'hold') player.held = msg.dir;
-    else player.target = { x: msg.x, y: msg.y };
+    else if (msg.type === 'step') {
+      if (player.steps.length < MAX_QUEUED_STEPS) player.steps.push(msg.dir);
+    } else player.target = { x: msg.x, y: msg.y };
   }
 
   /** Advance every player one step and tell each client the result. */
@@ -83,14 +93,16 @@ export class World {
       p.target = null;
       // The server plans the route. A target that is out of bounds, blocked or unreachable
       // gives no path, and the player keeps whatever it was doing.
-      const newPath = target && !p.held ? findPath(this.grid, p.state, target) : null;
+      // One move per tick. A queued press goes first, then the held key. Either beats a click.
+      const dir = p.steps.shift() ?? p.held;
+      const newPath = target && !dir ? findPath(this.grid, p.state, target) : null;
 
-      const result = tickMovement(p.state, { held: p.held, newPath }, this.grid);
+      const result = tickMovement(p.state, { held: dir, newPath }, this.grid);
       const before = p.state;
       const beforeDest = p.dest;
       p.state = result.state;
       p.dest = nextDestination(p.dest, {
-        held: p.held !== null,
+        held: dir !== null,
         newPath,
         pathLeft: p.state.path.length,
         moved: result.moved,

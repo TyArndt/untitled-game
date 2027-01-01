@@ -17,8 +17,12 @@ beforeEach(async () => {
     ALLOWED_ORIGINS: ORIGIN,
     MAX_MESSAGE_BYTES: '256',
     HEARTBEAT_MS: '100',
+    HOLD_DELAY_MS: '250',
   });
-  app = createApp(config, new World(await loadCollisionGrid(), config.tickRate));
+  app = createApp(
+    config,
+    new World(await loadCollisionGrid(), config.tickRate, config.holdDelayMs),
+  );
   port = await app.start();
 });
 
@@ -63,6 +67,21 @@ describe('WebSocket server', () => {
     c.send({ type: 'hold', dir: 'down' });
     const moved = await c.until((m) => m.type === 'state' && m.moved && m.y > welcome.y);
     expect(moved).toMatchObject({ x: welcome.x, facing: 'down' });
+    c.ws.close();
+  });
+
+  it('moves exactly one tile for a tap, even when the release is very late', async () => {
+    const c = connect();
+    const welcome = await c.until((m) => m.type === 'welcome');
+    if (welcome.type !== 'welcome') throw new Error('unreachable');
+    expect(welcome.holdDelayMs).toBe(250);
+    c.send({ type: 'step', dir: 'down' });
+    await new Promise((r) => setTimeout(r, 600)); // about 12 ticks at 20 per second
+    c.send({ type: 'hold', dir: null }); // the late release
+    await new Promise((r) => setTimeout(r, 300));
+    const moves = c.messages.filter((m) => m.type === 'state' && m.moved);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({ x: welcome.x, y: welcome.y + 1 });
     c.ws.close();
   });
 

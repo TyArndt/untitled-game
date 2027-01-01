@@ -12,9 +12,12 @@ const point = z.strictObject({ x: tileCoord, y: tileCoord });
 
 /**
  * Client to server. Intents only: the client never sends a position.
- * `hold` stays in force on the server until the next `hold`.
+ * `step`: a key or pad press. Always gives exactly one step, however short or long the press.
+ * `hold`: the key is still down after the hold delay. Walks one tile per tick until the next
+ * `hold`. The client sends it only after `holdDelayMs` (see `welcome`), so a tap never holds.
  */
 export const clientMessageSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('step'), dir: direction }),
   z.strictObject({ type: z.literal('hold'), dir: direction.nullable() }),
   z.strictObject({ type: z.literal('moveTo'), x: tileCoord, y: tileCoord }),
 ]);
@@ -26,6 +29,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('welcome'),
     playerId: z.string().min(1).max(64),
     tickRate: z.number().min(1).max(20),
+    /** How long a key must stay down before the client reports a hold. */
+    holdDelayMs: z.number().int().min(0).max(5000),
     x: tileCoord,
     y: tileCoord,
     facing: direction,
