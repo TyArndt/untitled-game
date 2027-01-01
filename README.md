@@ -19,7 +19,7 @@ docker compose up --build
 
 Optional: copy `.env.example` to `.env` to change ports or passwords. Source is bind-mounted, so edits reload live.
 
-Open the client URL to walk around the sample map: WASD or arrow keys, or click a tile. On touch screens use the arrow pad or tap a tile. The server owns your position: the browser sends only what you want (a held key or a clicked tile), and draws where the server says you are. If the connection drops, the page shows *Offline* and reconnects by itself.
+Open the client URL to walk around the sample map: WASD or arrow keys, or click a tile. On touch screens use the arrow pad or tap a tile. The server owns your position: the browser sends only what you want (a held key or a clicked tile), and draws where the server says you are. If the connection drops, the page shows _Offline_ and reconnects by itself.
 
 Set `TICK_RATE` (1 to 20, default 5) in `.env` to change the server tick rate. The client follows it. `.env.example` lists the other server settings: allowed origins, message size cap, rate limit and heartbeat.
 
