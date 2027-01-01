@@ -1,4 +1,9 @@
-import { DEFAULT_HOLD_DELAY_MS, DEFAULT_TICK_RATE } from '@game/shared';
+import {
+  DEFAULT_CHUNK_SIZE,
+  DEFAULT_HOLD_DELAY_MS,
+  DEFAULT_TICK_RATE,
+  MAX_VISIBLE_PLAYERS,
+} from '@game/shared';
 import { z } from 'zod';
 
 const list = z.string().transform((s) =>
@@ -25,6 +30,10 @@ const schema = z.object({
   MAX_BUFFERED_BYTES: z.coerce.number().int().min(1024).default(65536),
   /** A key held this long counts as a hold, not a tap. Sent to clients. Keep it above one tick. */
   HOLD_DELAY_MS: z.coerce.number().int().min(0).max(5000).default(DEFAULT_HOLD_DELAY_MS),
+  /** Tiles per chunk side for interest management (GDD 13: about 16). */
+  CHUNK_SIZE: z.coerce.number().int().min(4).max(64).default(DEFAULT_CHUNK_SIZE),
+  /** Most other players one client is told about. The nearest win. */
+  MAX_VISIBLE_PLAYERS: z.coerce.number().int().min(1).max(MAX_VISIBLE_PLAYERS).default(100),
   /** Tiled map to load. Defaults to the sample map in assets/. */
   MAP_PATH: z.string().optional(),
 });
@@ -39,6 +48,8 @@ export interface ServerConfig {
   heartbeatMs: number;
   maxBufferedBytes: number;
   holdDelayMs: number;
+  chunkSize: number;
+  maxVisiblePlayers: number;
   mapPath: string | undefined;
 }
 
@@ -60,6 +71,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     heartbeatMs: c.HEARTBEAT_MS,
     maxBufferedBytes: c.MAX_BUFFERED_BYTES,
     holdDelayMs: c.HOLD_DELAY_MS,
+    chunkSize: c.CHUNK_SIZE,
+    maxVisiblePlayers: c.MAX_VISIBLE_PLAYERS,
     mapPath: c.MAP_PATH,
   };
 }

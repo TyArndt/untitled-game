@@ -1,4 +1,6 @@
 import {
+  DEFAULT_CHUNK_SIZE,
+  MAX_VISIBLE_PLAYERS,
   findPath,
   findSpawn,
   nextDestination,
@@ -8,15 +10,46 @@ import {
   type Direction,
   type MovementState,
   type Point,
+  type PlayerMove,
+  type PlayerSpawn,
   type ServerMessage,
 } from '@game/shared';
+import { InterestGrid } from './interest.js';
 
 /** Taps waiting for a tick. More than this in one tick is button mashing and is dropped. */
 export const MAX_QUEUED_STEPS = 3;
 
+/** How a player looks to others. Guests get random ones (see auth.ts). */
+export interface Profile {
+  name: string;
+  hair: number;
+}
+
+export interface InterestOptions {
+  /** Tiles per chunk side. A player hears about players in its own and the 8 neighbouring chunks. */
+  chunkSize: number;
+  /** Most other players one client is told about. The nearest ones win. */
+  maxVisible: number;
+}
+
+export const DEFAULT_INTEREST: InterestOptions = {
+  chunkSize: DEFAULT_CHUNK_SIZE,
+  maxVisible: 100,
+};
+
 export interface Player {
   id: string;
+  /** Short number other clients know this player by. Never reused while the server runs. */
+  eid: number;
+  profile: Profile;
   state: MovementState;
+  /** Tile, for the interest grid. */
+  readonly x: number;
+  readonly y: number;
+  /** Tile or facing changed this tick, so everyone who sees this player needs a move. */
+  publicChanged: boolean;
+  /** Other players this client has been told about (by eid). */
+  known: Set<number>;
   /** Click-to-move destination, for the client's marker. */
   dest: Point | null;
   /** Direction held. Stays until the client sends another `hold`. */
@@ -37,21 +70,38 @@ export interface Player {
 export class World {
   private readonly players = new Map<string, Player>();
   private tickCount = 0;
+  private nextEid = 1;
+  private readonly interest: InterestGrid<Player>;
+  private readonly maxVisible: number;
 
   constructor(
     readonly grid: CollisionGrid,
     readonly tickRate: number,
     readonly holdDelayMs: number,
-  ) {}
+    options: InterestOptions = DEFAULT_INTEREST,
+  ) {
+    this.interest = new InterestGrid(options.chunkSize);
+    this.maxVisible = Math.min(options.maxVisible, MAX_VISIBLE_PLAYERS);
+  }
 
   get size(): number {
     return this.players.size;
   }
 
-  add(id: string, send: (msg: ServerMessage) => void): Player {
+  add(id: string, profile: Profile, send: (msg: ServerMessage) => void): Player {
     const spawn = findSpawn(this.grid);
     const player: Player = {
       id,
+      eid: this.nextEid++,
+      profile,
+      get x() {
+        return this.state.x;
+      },
+      get y() {
+        return this.state.y;
+      },
+      publicChanged: false,
+      known: new Set(),
       state: { ...spawn, facing: 'down', path: [] },
       dest: null,
       held: null,
@@ -61,11 +111,14 @@ export class World {
       send,
     };
     this.players.set(id, player);
+    this.interest.add(player);
     send({
       type: 'welcome',
       playerId: id,
       tickRate: this.tickRate,
       holdDelayMs: this.holdDelayMs,
+      name: profile.name,
+      hair: profile.hair,
       x: spawn.x,
       y: spawn.y,
       facing: 'down',
@@ -73,7 +126,10 @@ export class World {
     return player;
   }
 
+  /** The next tick tells everyone who could see this player that it is gone. */
   remove(id: string): void {
+    const player = this.players.get(id);
+    if (player) this.interest.remove(player);
     this.players.delete(id);
   }
 
@@ -85,7 +141,10 @@ export class World {
     } else player.target = { x: msg.x, y: msg.y };
   }
 
-  /** Advance every player one step and tell each client the result. */
+  /**
+   * Advance every player one step and tell each client the result. Two passes, so that every
+   * client sees the same finished tick: first everyone moves, then each client gets its news.
+   */
   tick(): void {
     this.tickCount++;
     for (const p of this.players.values()) {
@@ -116,6 +175,9 @@ export class World {
         p.dest?.x !== beforeDest?.x ||
         p.dest?.y !== beforeDest?.y;
       p.wasMoving = result.moved;
+      p.publicChanged =
+        p.state.x !== before.x || p.state.y !== before.y || p.state.facing !== before.facing;
+      if (p.publicChanged) this.interest.update(p);
       if (!changed) continue;
       p.send({
         type: 'state',
@@ -128,5 +190,46 @@ export class World {
         dest: p.dest,
       });
     }
+
+    for (const p of this.players.values()) this.sendDelta(p);
+    for (const p of this.players.values()) p.publicChanged = false;
+  }
+
+  /**
+   * Tell one client what changed among the players it can see: who came into view, who changed
+   * tile or facing, who left. Compares what the client knows with who is in range now.
+   * shortcut: rebuilds each client's visible set every tick, which costs players x neighbours.
+   * Fine for hundreds of players in one zone. Upgrade to chunk enter and leave events if it shows.
+   */
+  private sendDelta(p: Player): void {
+    let visible = this.interest.near(p).filter((q) => q !== p);
+    if (visible.length > this.maxVisible) {
+      const dist = (q: Player): number => Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y));
+      visible = visible.sort((a, b) => dist(a) - dist(b)).slice(0, this.maxVisible);
+    }
+    const spawn: PlayerSpawn[] = [];
+    const move: PlayerMove[] = [];
+    const despawn: number[] = [];
+    const inRange = new Set<number>();
+    for (const q of visible) {
+      inRange.add(q.eid);
+      if (!p.known.has(q.eid)) {
+        spawn.push({
+          id: q.eid,
+          name: q.profile.name,
+          hair: q.profile.hair,
+          x: q.x,
+          y: q.y,
+          facing: q.state.facing,
+        });
+      } else if (q.publicChanged) {
+        move.push({ id: q.eid, x: q.x, y: q.y, facing: q.state.facing });
+      }
+    }
+    for (const id of p.known) if (!inRange.has(id)) despawn.push(id);
+    if (spawn.length + move.length + despawn.length === 0) return;
+    for (const s of spawn) p.known.add(s.id);
+    for (const id of despawn) p.known.delete(id);
+    p.send({ type: 'delta', tick: this.tickCount, spawn, move, despawn });
   }
 }
