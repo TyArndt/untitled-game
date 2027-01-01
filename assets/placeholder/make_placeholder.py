@@ -452,6 +452,205 @@ def city_tiles():
     ]
 
 
+# ---------------- Task 2: wilderness tiles (ids 61-90) ----------------
+MOSS, MOSS2 = rgb("#4e8f47"), rgb("#3d7a3a")
+LITTER, LITTER2 = rgb("#8a6a3c"), rgb("#6e5230")
+PINE, PINE2, PINE3 = rgb("#2d7a55"), rgb("#1f5e41"), rgb("#4a9c72")
+MUD, MUD2 = rgb("#6e6a3a"), rgb("#56522c")
+BOG, BOG2, BOG3 = rgb("#4d7a5c"), rgb("#3d6449"), rgb("#7ea37a")
+CLIFF, CLIFF2, CLIFF3 = rgb("#9c8a78"), rgb("#7a6a5a"), rgb("#bba995")
+POND, POND2 = rgb("#3a8fd0"), rgb("#2a72b0")
+DEAD, DEAD2 = rgb("#7a6650"), rgb("#574632")
+
+
+def t_forest_floor(rng, v=0):
+    im, d = tile(MOSS)
+    noise(d, rng, MOSS2, 16, size=2); noise(d, rng, LITTER, 10 + 6 * v, size=2); noise(d, rng, LITTER2, 6)
+    if v:
+        for x, y in ((6, 8), (20, 20)): d.polygon([(x, y), (x + 4, y - 2), (x + 6, y + 1), (x + 2, y + 3)], fill=LITTER2)
+    return im
+
+
+def t_pine(full):
+    """Pine tree. full=True: trunk + crown in one tile (overlay). full=False: crown only (for overhead)."""
+    im, d = tile()
+    if full: d.rectangle([14, 24, 17, 31], fill=WOOD3)
+    for top, w in ((2, 7), (9, 11), (16, 14)):
+        d.polygon([(16, top), (16 - w, top + 12), (16 + w, top + 12)], fill=PINE)
+        d.polygon([(16, top), (16 - w, top + 12), (16 - w // 2, top + 12)], fill=PINE2)
+        d.line([(16, top + 2), (16 + w // 2, top + 8)], fill=PINE3)
+    return im
+
+
+def t_dead_tree():
+    im, d = tile()
+    d.rectangle([14, 8, 18, 31], fill=DEAD); d.rectangle([14, 8, 15, 31], fill=DEAD2); d.rectangle([10, 28, 22, 31], fill=DEAD2)
+    d.line([(14, 16), (6, 8)], fill=DEAD, width=2); d.line([(18, 12), (26, 5)], fill=DEAD, width=2); d.line([(6, 8), (5, 3)], fill=DEAD)
+    return im
+
+
+def t_stump():
+    im, d = tile()
+    d.rectangle([8, 16, 23, 29], fill=WOOD2); d.ellipse([8, 12, 23, 21], fill=WOOD); d.ellipse([11, 14, 20, 19], outline=WOOD2)
+    d.point((15, 16), fill=WOOD2)
+    return im
+
+
+def t_log():
+    im, d = tile()
+    d.rectangle([2, 15, 27, 27], fill=WOOD2); d.rectangle([2, 15, 27, 18], fill=WOOD)
+    d.ellipse([22, 14, 30, 28], fill=WOOD); d.ellipse([24, 17, 28, 25], outline=WOOD2)
+    d.line([(6, 22), (16, 22)], fill=WOOD3)
+    return im
+
+
+def t_mushrooms():
+    im, d = tile()
+    for x, y, r in ((8, 18, 5), (19, 14, 4), (16, 24, 3)):
+        d.rectangle([x - 1, y, x + 1, y + 6], fill=WHITE)
+        d.pieslice([x - r, y - r, x + r, y + r], 180, 360, fill=RED); d.point((x - 1, y - 2), fill=WHITE); d.point((x + 2, y - 1), fill=WHITE)
+    return im
+
+
+def t_fern():
+    im, d = tile()
+    for ang in ((-10, 6), (-6, 2), (0, 0), (6, 2), (10, 6)):
+        d.line([(16, 30), (16 + ang[0] * 2, 14 + ang[1])], fill=LEAF2, width=2)
+        d.line([(16 + ang[0], 22), (16 + ang[0] * 2, 14 + ang[1])], fill=LEAF3)
+    return im
+
+
+def t_tall_grass():
+    im, d = tile()
+    for x in range(2, 31, 3):
+        h = 10 + (x * 7) % 9
+        d.line([(x, 30), (x + (x % 3) - 1, 30 - h)], fill=LEAF if x % 2 else LEAF3)
+    return im
+
+
+def t_swamp_mud(rng):
+    im, d = tile(MUD)
+    noise(d, rng, MUD2, 20, size=2); noise(d, rng, BOG, 6)
+    return im
+
+
+def t_swamp_water(rng, v=0):
+    im, d = tile(BOG)
+    noise(d, rng, BOG2, 14, size=2); noise(d, rng, BOG3, 8)
+    o = 6 * v
+    for x, y in ((3 + o, 9), (17 - o, 23)): d.line([(x, y), (x + 8, y)], fill=BOG3)
+    return im
+
+
+def t_lily_pads():
+    im, d = tile()
+    for x, y, r in ((9, 10, 5), (22, 20, 4), (10, 24, 3)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=LEAF); d.polygon([(x, y), (x + r + 1, y - 2), (x + r + 1, y + 1)], fill=BOG)
+    d.rectangle([22, 17, 23, 18], fill=PINK)
+    return im
+
+
+def t_reeds():
+    im, d = tile()
+    for x in (6, 11, 16, 21, 26):
+        d.line([(x, 30), (x + (x % 5) - 2, 6 + x % 7)], fill=LEAF2 if x % 2 else MOSS)
+    return im
+
+
+def t_cattails():
+    im, d = tile()
+    for x, y in ((8, 8), (16, 5), (24, 10)):
+        d.line([(x, 30), (x, y + 5)], fill=LEAF2); d.rectangle([x - 1, y, x + 1, y + 6], fill=WOOD3)
+    d.line([(10, 28), (14, 18)], fill=LEAF); d.line([(22, 28), (18, 20)], fill=LEAF)
+    return im
+
+
+def t_bog_bubbles(rng):
+    im, d = tile(BOG2)
+    noise(d, rng, BOG, 16, size=2)
+    for x, y, r in ((9, 9, 3), (21, 20, 4), (11, 24, 2)):
+        d.ellipse([x - r, y - r, x + r, y + r], outline=BOG3); d.point((x - 1, y - 1), fill=WHITE)
+    return im
+
+
+def t_mangrove():
+    im, d = tile()
+    d.rectangle([14, 6, 17, 20], fill=DEAD2)
+    for x0, x1 in ((4, 13), (27, 18), (9, 15), (22, 17)):
+        d.line([(x0, 31), (x1, 16)], fill=DEAD, width=2)
+    d.ellipse([6, 0, 26, 12], fill=LEAF2); d.ellipse([9, 1, 20, 7], fill=LEAF)
+    return im
+
+
+def t_cliff(kind, rng):
+    """Cliffs: top is the grass-topped ledge, face/base are rock, corners round the ends."""
+    if kind == "top":
+        im, d = tile(GRASS); d.rectangle([0, 18, 31, 31], fill=CLIFF)
+        d.rectangle([0, 16, 31, 18], fill=GRASS2)
+        for x in range(0, S, 4): d.rectangle([x, 19, x + 1, 19 + (x * 5) % 5], fill=CLIFF2)
+        noise(d, rng, GRASS2, 8, box=(0, 0, 31, 13), size=2); noise(d, rng, CLIFF2, 6, box=(0, 22, 31, 31))
+    elif kind in ("face", "face_b"):
+        im, d = tile(CLIFF)
+        for x in range(3, S, 8 if kind == "face" else 6): d.line([(x, 0), (x + 2, 31)], fill=CLIFF2)
+        noise(d, rng, CLIFF3, 10); noise(d, rng, CLIFF2, 8, size=2)
+        if kind == "face_b": d.line([(4, 6), (14, 11), (12, 20)], fill=INK)
+    elif kind == "base":
+        im, d = tile(CLIFF); d.rectangle([0, 0, 31, 15], fill=CLIFF)
+        for x in range(3, S, 8): d.line([(x, 0), (x + 1, 15)], fill=CLIFF2)
+        d.rectangle([0, 16, 31, 31], fill=GRASS)
+        for x in range(0, 32, 6): d.ellipse([x, 13, x + 7, 22], fill=CLIFF2)
+        noise(d, rng, GRASS2, 8, box=(0, 22, 31, 31), size=2)
+    else:  # corner_l / corner_r: rock that ends on one side, grass on the other
+        im, d = tile(GRASS); lx = kind == "corner_l"
+        d.polygon([(0 if lx else 31, 8), (31 if lx else 0, 0), (31 if lx else 0, 31), (0 if lx else 31, 31)], fill=CLIFF)
+        d.line([(0 if lx else 31, 8), (31 if lx else 0, 0)], fill=GRASS2, width=3)
+        for x in ((9, 17, 25) if lx else (22, 14, 6)): d.line([(x, 6), (x, 31)], fill=CLIFF2)
+        noise(d, rng, CLIFF3, 6, box=(10, 10, 21, 30))
+    return im
+
+
+def t_boulder():
+    im, d = tile()
+    d.ellipse([1, 6, 30, 31], fill=STONE2); d.ellipse([2, 5, 27, 26], fill=STONE); d.ellipse([6, 8, 16, 15], fill=STONE3)
+    d.line([(20, 12), (24, 20)], fill=STONE2); d.rectangle([4, 24, 9, 27], fill=MOSS)
+    return im
+
+
+def t_pond(kind, rng):
+    im, d = tile(POND)
+    noise(d, rng, POND2, 10, size=2)
+    if kind == "deep":
+        d.rectangle([0, 0, 31, 31], fill=POND2); noise(d, rng, POND, 10, size=2)
+        d.line([(6, 10), (13, 10)], fill=FOAM); d.line([(18, 22), (25, 22)], fill=FOAM)
+        return im
+    # edge tiles: water on one side, a reedy sand bank on the side named by `kind`
+    box = {"n": [0, 0, 31, 7], "s": [0, 24, 31, 31], "w": [0, 0, 7, 31], "e": [24, 0, 31, 31]}[kind]
+    d.rectangle(box, fill=SAND)
+    inner = {"n": [0, 8, 31, 9], "s": [0, 22, 31, 23], "w": [8, 0, 9, 31], "e": [22, 0, 23, 31]}[kind]
+    d.rectangle(inner, fill=FOAM)
+    noise(d, rng, SAND2, 6, box=tuple(box[:4]))
+    return im
+
+
+def wilderness_tiles():
+    """Wilderness, ids 61-90: forest, swamp, cliffs, ponds."""
+    s = lambda n: seeded(100 + n)
+    return [
+        ("forest_floor", t_forest_floor(s(0))), ("forest_floor_b", t_forest_floor(s(1), 1)),
+        ("pine_tree", t_pine(True)), ("pine_canopy", t_pine(False)), ("dead_tree", t_dead_tree()),
+        ("stump", t_stump()), ("log", t_log()), ("mushrooms", t_mushrooms()),
+        ("fern", t_fern()), ("tall_grass", t_tall_grass()),
+        ("swamp_mud", t_swamp_mud(s(2))), ("swamp_water", t_swamp_water(s(3))), ("swamp_water_b", t_swamp_water(s(4), 1)),
+        ("lily_pads", t_lily_pads()), ("reeds", t_reeds()), ("cattails", t_cattails()),
+        ("bog_bubbles", t_bog_bubbles(s(5))), ("mangrove_roots", t_mangrove()),
+        ("cliff_top", t_cliff("top", s(6))), ("cliff_face", t_cliff("face", s(7))), ("cliff_face_b", t_cliff("face_b", s(8))),
+        ("cliff_base", t_cliff("base", s(9))), ("cliff_corner_l", t_cliff("corner_l", s(10))),
+        ("cliff_corner_r", t_cliff("corner_r", s(11))), ("boulder", t_boulder()),
+        ("pond_deep", t_pond("deep", s(12))), ("pond_edge_n", t_pond("n", s(13))), ("pond_edge_s", t_pond("s", s(14))),
+        ("pond_edge_w", t_pond("w", s(15))), ("pond_edge_e", t_pond("e", s(16))),
+    ]
+
+
 def build_tiles():
     r = random.Random(11)
     tiles = [
@@ -470,6 +669,7 @@ def build_tiles():
     # New tiles are APPENDED below, one group per task. Never reorder. Each new tile uses its own
     # seeded RNG (see seeded()), so the noise of earlier tiles never changes.
     tiles += city_tiles()
+    tiles += wilderness_tiles()
     return tiles
 
 
