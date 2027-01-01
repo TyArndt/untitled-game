@@ -217,6 +217,14 @@ flowchart LR
   - **Auth hook:** `packages/server/src/auth.ts` `Authenticate` runs after the Origin check and returns a player id. Today every connection is an anonymous guest with a random id. Task 6 replaces it, with the token in the first message and never in the URL.
   - **Connection is the player (alpha):** a dropped socket removes the player, and a reconnect starts at the spawn. Position persistence comes with Task 6.
   - **Browser to server:** the client connects to `/ws` on its own origin, and Vite proxies it to the `server` container. The browser needs no server port or CORS setup.
+- See other players (2027-01-01, Task 4):
+  - **Players may share a tile.** There is no player-versus-player collision. It is the simplest rule that fits "a character occupies one tile" (section 4): a character is on exactly one tile, but a tile can hold several. It avoids blocked doorways, griefing, and two joiners fighting over the spawn. Revisit for combat (Task 13) if positioning needs to matter.
+  - **Interest management:** the server keeps a grid of chunks (CHUNK_SIZE, default 16 tiles, 4 to 64). A player hears about other players in its own chunk and the 8 neighbouring chunks, and nobody else. Walking into that area spawns a player on the client, and walking out despawns it. The same rule applies to both sides, so if A sees B then B sees A. One client is told about at most MAX_VISIBLE_PLAYERS others (default 100, hard cap 256); the nearest win.
+  - **Protocol:** new server message delta, sent once per tick per client and only when something changed: spawn (id, name, hair, tile, facing), move (id, tile, facing) and despawn (ids). Each list holds at most 256 entries. It never carries a full snapshot. The client's own news stays in state. welcome gains 
+ame and hair. Other players are known by a short per-connection number (id), never by the account or guest id. No new client messages.
+  - **Drawing:** other players use the same sliding, 1.5-tick stop rule and walk cycle as the local player (Slide in the client). They are sorted by y, so the one lower on screen is in front.
+  - **Guest look:** a guest gets Guest-NNNN (random, not unique) and a random hair colour from HAIR_PALETTE in packages/shared/src/appearance.ts (ten colours taken from the placeholder art palette). The name is drawn above the sprite. Task 6 replaces both with the account's choices.
+  - **Load test:** pnpm --filter @game/server bots -- 50 60 starts a server and N wandering WebSocket bots in one process and prints tick time and bytes per client per second.
 
 ## 17. Roadmap
 Tasks are implemented in this order.
