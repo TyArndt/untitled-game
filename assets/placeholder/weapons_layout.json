@@ -1,0 +1,106 @@
+{
+ "frame_size": 32,
+ "columns": 3,
+ "rows": 4,
+ "rows_order": [
+  "down",
+  "left",
+  "right",
+  "up"
+ ],
+ "cols_are": "walk frames: 0 left foot fwd, 1 stand, 2 right foot fwd",
+ "files": {
+  "dagger": "weapon_dagger.png",
+  "sword": "weapon_sword.png",
+  "stick": "weapon_stick.png",
+  "staff": "weapon_staff.png"
+ },
+ "note": "Weapon is held in the player's right hand. Layers share the player frame grid: draw every layer at the same position. Draw bottom to top in 'order'.",
+ "directions": {
+  "down": {
+   "order": [
+    "body",
+    "hair",
+    "weapon"
+   ],
+   "hand_anchor": [
+    [
+     8,
+     25
+    ],
+    [
+     8,
+     23
+    ],
+    [
+     8,
+     23
+    ]
+   ]
+  },
+  "left": {
+   "order": [
+    "body",
+    "hair",
+    "weapon"
+   ],
+   "hand_anchor": [
+    [
+     12,
+     23
+    ],
+    [
+     15,
+     22
+    ],
+    [
+     18,
+     23
+    ]
+   ]
+  },
+  "right": {
+   "order": [
+    "body",
+    "hair",
+    "weapon"
+   ],
+   "hand_anchor": [
+    [
+     18,
+     23
+    ],
+    [
+     15,
+     22
+    ],
+    [
+     12,
+     23
+    ]
+   ]
+  },
+  "up": {
+   "order": [
+    "body",
+    "hair",
+    "weapon"
+   ],
+   "hand_anchor": [
+    [
+     23,
+     23
+    ],
+    [
+     23,
+     23
+    ],
+    [
+     23,
+     25
+    ]
+   ]
+  }
+ },
+ "hand_anchor_note": "[x, y] in frame pixels of the hand, per walk frame. The weapon art is already placed on it; the anchor is for effects or other item layers."
+}
