@@ -19,9 +19,15 @@ docker compose up --build
 
 Optional: copy `.env.example` to `.env` to change ports or passwords. Source is bind-mounted, so edits reload live.
 
-Open the client URL to walk around the sample map: WASD or arrow keys, or click a tile. On touch screens use the arrow pad or tap a tile. Set `VITE_TICK_RATE` (1 to 20, default 5) in `.env` to change the tick rate.
+Open the client URL to walk around the sample map: WASD or arrow keys, or click a tile. On touch screens use the arrow pad or tap a tile. The server owns your position: the browser sends only what you want (a held key or a clicked tile), and draws where the server says you are. If the connection drops, the page shows *Offline* and reconnects by itself.
+
+Set `TICK_RATE` (1 to 20, default 5) in `.env` to change the server tick rate. The client follows it. `.env.example` lists the other server settings: allowed origins, message size cap, rate limit and heartbeat.
 
 After pulling changes that add dependencies, run `docker compose down -v` (deletes the database) or remove the `node_modules_*` volumes, then `docker compose up --build`.
+
+## Server and WebSocket
+
+The browser opens `/ws` on the client port. Vite forwards it to the server container (`SERVER_URL`, set in `docker-compose.yml`). The server checks the `Origin` header against `ALLOWED_ORIGINS` (it follows `CLIENT_PORT` by default). For any other host, set `ALLOWED_ORIGINS` in `.env`. Messages are defined with zod in `packages/shared/src/protocol.ts`.
 
 ## Shared package
 
