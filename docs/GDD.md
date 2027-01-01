@@ -132,6 +132,16 @@ Gather and fight for materials, craft items, and use them to build and decorate 
 - **Shared package:** tile math, collision, A* pathfinding, protocol types, and item and tile definitions.
 - **Protocol:** schema-validated messages (for example zod).
 - **Security:** argon2 password hashing, rate limits, server-side validation and permission checks for every action, audit logs for item moves, and database transactions for anything that moves items or currency.
+- **Persistence:**
+  - Anything that moves items or currency commits in one database transaction before the server tells the client it succeeded.
+  - Each such action carries an idempotency key, so a retry after a crash cannot apply twice.
+  - Transient state (position, in-fight health) stays in memory and is saved in batches (for example every 10 to 30 seconds).
+- **Scheduled work:** house decay, housekeeper, insurance expiry, listing expiry and the auction close use one durable scheduler.
+  - Every due time is stored in the database in UTC. Server time is shown in the UI only for display.
+  - One loop selects overdue rows and locks each row (`FOR UPDATE SKIP LOCKED` or an advisory lock), so two processes never run the same job.
+  - Jobs are catch-up safe: after downtime the loop processes everything overdue.
+  - Each job does its work and marks itself done in the same transaction.
+  - An auction bid takes the auction row lock. It extends the close time and refunds the outbid player in the same transaction.
 
 ```mermaid
 flowchart LR
@@ -177,6 +187,7 @@ flowchart LR
 - Housekeeper is limited to once per calendar month, with no consecutive-month limit.
 - Consignment fee (5%) is taken on sale only.
 - Development runs in Docker containers (Node 26, server, client, PostgreSQL) started with `docker compose up`. Source is bind-mounted for live reload. Local Node is only for the editor. Production also uses containers.
+- Persistence and scheduled-work rules added to section 13 (2027-01-01): transactional item and currency moves with idempotency keys, and one durable UTC scheduler with row locks and catch-up. See `docs/ARCHITECTURE_REVIEW.md`.
 
 ## 17. Roadmap
 Tasks are implemented in this order.
