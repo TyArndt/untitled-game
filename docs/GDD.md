@@ -127,6 +127,7 @@ Gather and fight for materials, craft items, and use them to build and decorate 
 
 ## 13. Technical design
 - **Stack:** TypeScript monorepo (pnpm workspaces): `packages/shared`, `packages/server`, `packages/client`, and `assets/`. PixiJS client, Node server with WebSockets, PostgreSQL.
+- **Tooling:** Node 26, pnpm 9, TypeScript (strict), ESLint, Prettier, Vitest, Vite (client). All run in Docker containers (`docker compose up`); see `README.md`.
 - **Server:** fixed tick (about 4 to 5 per second, configurable). Server-authoritative. Chunk-based interest management (for example 16x16 tiles).
 - **Shared package:** tile math, collision, A* pathfinding, protocol types, and item and tile definitions.
 - **Protocol:** schema-validated messages (for example zod).
