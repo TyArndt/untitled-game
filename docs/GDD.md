@@ -127,6 +127,7 @@ Gather and fight for materials, craft items, and use them to build and decorate 
 
 ## 13. Technical design
 - **Stack:** TypeScript monorepo (pnpm workspaces): `packages/shared`, `packages/server`, `packages/client`, and `assets/`. PixiJS client, Node server with WebSockets, PostgreSQL.
+- **Tooling:** Node 26, pnpm 9, TypeScript (strict), ESLint, Prettier, Vitest, Vite (client). All run in Docker containers (`docker compose up`); see `README.md`.
 - **Server:** fixed tick (about 4 to 5 per second, configurable). Server-authoritative. Chunk-based interest management (for example 16x16 tiles).
 - **Shared package:** tile math, collision, A* pathfinding, protocol types, and item and tile definitions.
 - **Protocol:** schema-validated messages (for example zod).
@@ -175,6 +176,7 @@ flowchart LR
 - In-game currency only. Business model undecided.
 - Housekeeper is limited to once per calendar month, with no consecutive-month limit.
 - Consignment fee (5%) is taken on sale only.
+- Development runs in Docker containers (Node 26, server, client, PostgreSQL) started with `docker compose up`. Source is bind-mounted for live reload. Local Node is only for the editor. Production also uses containers.
 
 ## 17. Roadmap
 Tasks are implemented in this order.
