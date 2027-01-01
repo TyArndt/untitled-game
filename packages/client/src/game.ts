@@ -1,39 +1,20 @@
-import {
-  buildCollisionGrid,
-  findPath,
-  tickMovement,
-  tileToPixel,
-  type CollisionGrid,
-  type MovementState,
-  type Point,
-} from '@game/shared';
+import { type Direction, type Point, tileToPixel } from '@game/shared';
 import { Application, Container } from 'pixi.js';
 import { loadWorld } from './assets.js';
 import { cameraOffset, chooseZoom } from './camera.js';
-import { DEFAULT_HAIR_COLOR, TICK_MS } from './config.js';
+import { DEFAULT_HAIR_COLOR, FALLBACK_TICK_MS, wsUrl } from './config.js';
 import { Input } from './input.js';
+import { Connection, type Status } from './net.js';
 import { PathOverlay } from './path-overlay.js';
-import { nextDestination, overlayPoints } from './path-points.js';
+import { overlayPoints } from './path-points.js';
 import { PlayerSprite } from './player.js';
 import { buildTilemap } from './tilemap.js';
 
-/** Closest walkable tile to the map center. shortcut: replaced by zone safe points in Task 8. */
-function findSpawn(grid: CollisionGrid): Point {
-  const cx = Math.floor(grid.width / 2);
-  const cy = Math.floor(grid.height / 2);
-  let best: Point = { x: cx, y: cy };
-  let bestDist = Infinity;
-  for (let y = 0; y < grid.height; y++) {
-    for (let x = 0; x < grid.width; x++) {
-      const dist = Math.abs(x - cx) + Math.abs(y - cy);
-      if (!grid.isBlocked(x, y) && dist < bestDist) {
-        best = { x, y };
-        bestDist = dist;
-      }
-    }
-  }
-  return best;
-}
+const STATUS_TEXT: Record<Status, string | null> = {
+  connecting: 'Connecting...',
+  online: null,
+  offline: 'Offline. Reconnecting...',
+};
 
 export async function startGame(host: HTMLElement, pad: HTMLElement | null): Promise<void> {
   const app = new Application();
@@ -49,7 +30,6 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
 
   const world = await loadWorld();
   const { map } = world;
-  const grid = buildCollisionGrid(map.width, map.height, map.collision, map.tileWidth);
   const mapPixels = { width: map.width * map.tileWidth, height: map.height * map.tileHeight };
 
   const { below, above } = buildTilemap(world);
@@ -61,14 +41,57 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   app.stage.addChild(view);
 
   const input = new Input(app.canvas, pad);
+  const statusEl = document.getElementById('status');
 
-  let state: MovementState = { ...findSpawn(grid), facing: 'down', path: [] };
-  let prev: Point = { x: state.x, y: state.y };
+  // Everything below is what the server last told us. The client sends intents only.
+  let pos: Point = { x: 0, y: 0 };
+  let facing: Direction = 'down';
+  let path: Point[] = [];
+  let destination: Point | null = null;
+  let prev: Point = pos;
   let moving = false;
   let steps = 0;
-  let sinceTick = 0;
-  let pendingTarget: Point | null = null;
-  let destination: Point | null = null;
+  let sinceUpdate = 0; // ms since the last state message
+  let tickMs = FALLBACK_TICK_MS;
+  let lastHeld: Direction | null = null;
+  player.visible = false; // shown once the server has said where the player is
+
+  const net = new Connection(wsUrl(), {
+    onStatus(status) {
+      const text = STATUS_TEXT[status];
+      if (statusEl) {
+        statusEl.hidden = text === null;
+        statusEl.textContent = text ?? '';
+      }
+      if (status === 'offline') {
+        // Nothing is confirmed any more. Stop walking and drop the route line.
+        moving = false;
+        path = [];
+        destination = null;
+      }
+    },
+    onMessage(msg) {
+      if (msg.type === 'welcome') {
+        tickMs = 1000 / msg.tickRate;
+        pos = prev = { x: msg.x, y: msg.y };
+        facing = msg.facing;
+        path = [];
+        destination = null;
+        moving = false;
+        lastHeld = null; // a new server-side player holds nothing yet
+        player.visible = true;
+      } else {
+        prev = pos;
+        pos = { x: msg.x, y: msg.y };
+        facing = msg.facing;
+        path = msg.path;
+        destination = msg.dest;
+        moving = msg.moved;
+        if (moving) steps++;
+        sinceUpdate = 0;
+      }
+    },
+  });
 
   function screenToTile(clientX: number, clientY: number): Point {
     const rect = app.canvas.getBoundingClientRect();
@@ -78,46 +101,37 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
     };
   }
 
-  function tick(): void {
-    const click = input.takeClick();
-    if (click) pendingTarget = screenToTile(click.clientX, click.clientY);
+  /** Send what the player wants: a changed held direction, or a click. Never a position. */
+  function sendIntents(): void {
     const held = input.held();
-    const newPath = pendingTarget && !held ? findPath(grid, state, pendingTarget) : null;
-    pendingTarget = null;
-
-    prev = { x: state.x, y: state.y };
-    const result = tickMovement(state, { held, newPath }, grid);
-    state = result.state;
-    moving = result.moved;
-    if (moving) steps++;
-    destination = nextDestination(destination, {
-      held: held !== null,
-      newPath,
-      pathLeft: state.path.length,
-      moved: moving,
-    });
+    if (held !== lastHeld && net.send({ type: 'hold', dir: held })) lastHeld = held;
+    const click = input.takeClick();
+    if (click) {
+      const t = screenToTile(click.clientX, click.clientY);
+      if (t.x >= 0 && t.y >= 0 && t.x < map.width && t.y < map.height) {
+        net.send({ type: 'moveTo', x: t.x, y: t.y });
+      }
+    }
   }
 
   app.ticker.add((ticker) => {
-    sinceTick += ticker.deltaMS;
-    if (sinceTick > TICK_MS * 4) sinceTick = TICK_MS; // tab was hidden: do not replay old ticks
-    while (sinceTick >= TICK_MS) {
-      sinceTick -= TICK_MS;
-      tick();
-    }
+    sendIntents();
+    sinceUpdate += ticker.deltaMS;
+    // No update for a while means the player stopped (the server sends nothing while idle).
+    if (moving && sinceUpdate > tickMs * 1.5) moving = false;
 
-    // Slide between tiles over one tick. Logic stays on tiles; only drawing is smoothed.
-    const progress = moving ? sinceTick / TICK_MS : 1;
+    // Slide from the previous tile to the confirmed one over one tick. Only drawing is smoothed.
+    const progress = moving ? Math.min(1, sinceUpdate / tickMs) : 1;
     const from = tileToPixel(prev, map.tileWidth);
-    const to = tileToPixel(state, map.tileWidth);
+    const to = tileToPixel(pos, map.tileWidth);
     const px = Math.round(from.x + (to.x - from.x) * progress);
     const py = Math.round(from.y + (to.y - from.y) * progress);
     player.position.set(px, py);
-    if (moving) player.walk(state.facing, steps, progress);
-    else player.idle(state.facing);
+    if (moving) player.walk(facing, steps, progress);
+    else player.idle(facing);
 
     overlay.update(
-      overlayPoints({ x: px, y: py }, state, state.path, map.tileWidth),
+      overlayPoints({ x: px, y: py }, pos, path, map.tileWidth),
       destination,
       map.tileWidth,
     );

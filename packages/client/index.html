@@ -27,6 +27,21 @@
         display: block;
         touch-action: none;
       }
+      #status {
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 14px;
+        border-radius: 8px;
+        background: rgba(20, 24, 32, 0.85);
+        color: #fff;
+        font: 14px sans-serif;
+        pointer-events: none;
+      }
+      #status[hidden] {
+        display: none;
+      }
       /* Arrow pad: shown on touch screens and narrow windows. */
       #pad {
         display: none;
@@ -72,6 +87,7 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="status" role="status" aria-live="polite" hidden></div>
     <div id="pad" aria-label="Movement pad">
       <button type="button" data-dir="up" aria-label="Move up">&#9650;</button>
       <button type="button" data-dir="left" aria-label="Move left">&#9664;</button>

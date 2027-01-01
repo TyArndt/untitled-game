@@ -9,5 +9,9 @@ export default defineConfig({
     conditions: ['source', ...defaultClientConditions],
   },
   // Polling is needed for file watching on bind mounts from Windows.
-  server: { watch: { usePolling: true } },
+  server: {
+    watch: { usePolling: true },
+    // The browser talks to one origin. /ws goes to the game server (the server service in Docker).
+    proxy: { '/ws': { target: process.env.SERVER_URL ?? 'http://server:3000', ws: true } },
+  },
 });
