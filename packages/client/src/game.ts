@@ -12,6 +12,8 @@ import { loadWorld } from './assets.js';
 import { cameraOffset, chooseZoom } from './camera.js';
 import { DEFAULT_HAIR_COLOR, TICK_MS } from './config.js';
 import { Input } from './input.js';
+import { PathOverlay } from './path-overlay.js';
+import { nextDestination, overlayPoints } from './path-points.js';
 import { PlayerSprite } from './player.js';
 import { buildTilemap } from './tilemap.js';
 
@@ -54,7 +56,8 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   const player = new PlayerSprite(world, DEFAULT_HAIR_COLOR);
   const view = new Container({ label: 'world' });
   // Draw stack, bottom to top: ground, decoration, characters, overhead.
-  view.addChild(below, player, above);
+  const overlay = new PathOverlay(); // click-to-move line and marker: above ground, below player
+  view.addChild(below, overlay, player, above);
   app.stage.addChild(view);
 
   const input = new Input(app.canvas, pad);
@@ -65,6 +68,7 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   let steps = 0;
   let sinceTick = 0;
   let pendingTarget: Point | null = null;
+  let destination: Point | null = null;
 
   function screenToTile(clientX: number, clientY: number): Point {
     const rect = app.canvas.getBoundingClientRect();
@@ -86,6 +90,12 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
     state = result.state;
     moving = result.moved;
     if (moving) steps++;
+    destination = nextDestination(destination, {
+      held: held !== null,
+      newPath,
+      pathLeft: state.path.length,
+      moved: moving,
+    });
   }
 
   app.ticker.add((ticker) => {
@@ -105,6 +115,12 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
     player.position.set(px, py);
     if (moving) player.walk(state.facing, steps, progress);
     else player.idle(state.facing);
+
+    overlay.update(
+      overlayPoints({ x: px, y: py }, state, state.path, map.tileWidth),
+      destination,
+      map.tileWidth,
+    );
 
     const screen = { width: app.screen.width, height: app.screen.height };
     const zoom = chooseZoom(screen, map.tileWidth);
