@@ -18,10 +18,14 @@ beforeEach(async () => {
     MAX_MESSAGE_BYTES: '256',
     HEARTBEAT_MS: '100',
     HOLD_DELAY_MS: '250',
+    CHUNK_SIZE: '4',
   });
   app = createApp(
     config,
-    new World(await loadCollisionGrid(), config.tickRate, config.holdDelayMs),
+    new World(await loadCollisionGrid(), config.tickRate, config.holdDelayMs, {
+      chunkSize: config.chunkSize,
+      maxVisible: config.maxVisiblePlayers,
+    }),
   );
   port = await app.start();
 });
@@ -159,5 +163,70 @@ describe('WebSocket server', () => {
     const c = connect(ORIGIN, false); // a client that never answers pings
     await c.until((m) => m.type === 'welcome');
     expect(await c.closed).toBe(1006);
+  });
+});
+
+describe('seeing other players', () => {
+  type Delta = Extract<ServerMessage, { type: 'delta' }>;
+  const spawned = (m: ServerMessage): m is Delta => m.type === 'delta' && m.spawn.length > 0;
+
+  it('shows players to each other, follows their moves, and despawns them on disconnect', async () => {
+    const a = connect();
+    const welcomeA = await a.until((m) => m.type === 'welcome');
+    const b = connect();
+    await b.until((m) => m.type === 'welcome');
+    if (welcomeA.type !== 'welcome') throw new Error('unreachable');
+    expect(welcomeA.name).toMatch(/^Guest-\d{4}$/);
+
+    // Each sees the other, with a guest name and a hair colour, and never itself.
+    const seenByA = await a.until(spawned);
+    const seenByB = await b.until(spawned);
+    if (seenByA.type !== 'delta' || seenByB.type !== 'delta') throw new Error('unreachable');
+    expect(seenByA.spawn).toHaveLength(1);
+    expect(seenByA.spawn[0]?.name).toMatch(/^Guest-\d{4}$/);
+    expect(seenByB.spawn[0]?.name).toBe(welcomeA.name);
+    expect(seenByA.spawn[0]?.id).not.toBe(seenByB.spawn[0]?.id);
+    const bId = seenByA.spawn[0]?.id;
+
+    // B walks down: A gets moves for B only.
+    b.send({ type: 'hold', dir: 'down' });
+    const move = await a.until((m) => m.type === 'delta' && m.move.some((v) => v.y > welcomeA.y));
+    if (move.type !== 'delta') throw new Error('unreachable');
+    expect(move.move[0]).toMatchObject({ id: bId, x: welcomeA.x, facing: 'down' });
+    expect(a.messages.some((m) => m.type === 'state')).toBe(false); // A itself never moved
+    b.send({ type: 'hold', dir: null });
+
+    // C joins, then B disconnects: A and C both hear that B is gone.
+    const c = connect();
+    await c.until((m) => m.type === 'welcome');
+    await c.until((m) => m.type === 'delta' && m.spawn.length === 2);
+    b.ws.close();
+    await a.until((m) => m.type === 'delta' && m.despawn.includes(bId ?? -1));
+    await c.until((m) => m.type === 'delta' && m.despawn.includes(bId ?? -1));
+    a.ws.close();
+    c.ws.close();
+  });
+
+  it('keeps a player out of sight until it walks into the neighbouring chunks', async () => {
+    const a = connect();
+    await a.until((m) => m.type === 'welcome');
+    const b = connect();
+    await b.until((m) => m.type === 'welcome');
+    await a.until(spawned);
+
+    // Spawn is (10,7), chunk (2,1) with 4-tile chunks. B walks left to x=4: chunk (1,1), still near.
+    // At x=3 it is in chunk (0,1), two away: A is told it left.
+    b.send({ type: 'hold', dir: 'left' });
+    await a.until((m) => m.type === 'delta' && m.despawn.length > 0);
+    b.send({ type: 'hold', dir: null });
+
+    // Walking back brings it into view again.
+    const before = a.messages.length;
+    b.send({ type: 'hold', dir: 'right' });
+    await a.until(
+      (m) => m.type === 'delta' && m.spawn.length > 0 && a.messages.indexOf(m) >= before,
+    );
+    a.ws.close();
+    b.ws.close();
   });
 });

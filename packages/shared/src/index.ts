@@ -6,3 +6,5 @@ export * from './spawn.js';
 export * from './pathfinding.js';
 export * from './tiled.js';
 export * from './protocol.js';
+export * from './interest.js';
+export * from './appearance.js';

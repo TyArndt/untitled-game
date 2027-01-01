@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_NAME_LENGTH, MAX_VISIBLE_PLAYERS } from './appearance.js';
 import { DIRECTIONS } from './tile.js';
 
 /** Largest tile coordinate the protocol accepts. The server still checks the real map bounds. */
@@ -9,6 +10,30 @@ export const MAX_PATH_LENGTH = 256;
 const direction = z.enum(DIRECTIONS);
 const tileCoord = z.number().int().min(0).max(MAX_TILE_COORD);
 const point = z.strictObject({ x: tileCoord, y: tileCoord });
+const displayName = z.string().min(1).max(MAX_NAME_LENGTH);
+const hairColor = z.number().int().min(0).max(0xffffff);
+/** Short id the server gives a player for one connection. Never reused, and not the account id. */
+const entityId = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+
+/** A player another client has just come into view of: everything needed to draw it. */
+export const playerSpawnSchema = z.strictObject({
+  id: entityId,
+  name: displayName,
+  hair: hairColor,
+  x: tileCoord,
+  y: tileCoord,
+  facing: direction,
+});
+export type PlayerSpawn = z.infer<typeof playerSpawnSchema>;
+
+/** A visible player changed tile or facing. */
+export const playerMoveSchema = z.strictObject({
+  id: entityId,
+  x: tileCoord,
+  y: tileCoord,
+  facing: direction,
+});
+export type PlayerMove = z.infer<typeof playerMoveSchema>;
 
 /**
  * Client to server. Intents only: the client never sends a position.
@@ -31,6 +56,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     tickRate: z.number().min(1).max(20),
     /** How long a key must stay down before the client reports a hold. */
     holdDelayMs: z.number().int().min(0).max(5000),
+    name: displayName,
+    hair: hairColor,
     x: tileCoord,
     y: tileCoord,
     facing: direction,
@@ -47,6 +74,18 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     path: z.array(point).max(MAX_PATH_LENGTH),
     /** Final tile of the confirmed click-to-move path, or null. */
     dest: point.nullable(),
+  }),
+  /**
+   * What changed among the other players this client can see, for one tick. Sent only when
+   * something changed. spawn: came into view (own and neighbouring chunks). move: a visible
+   * player changed tile or facing. despawn: left view or the game. Never a full snapshot.
+   */
+  z.strictObject({
+    type: z.literal('delta'),
+    tick: z.number().int().min(0),
+    spawn: z.array(playerSpawnSchema).max(MAX_VISIBLE_PLAYERS),
+    move: z.array(playerMoveSchema).max(MAX_VISIBLE_PLAYERS),
+    despawn: z.array(entityId).max(MAX_VISIBLE_PLAYERS),
   }),
 ]);
 export type ServerMessage = z.infer<typeof serverMessageSchema>;

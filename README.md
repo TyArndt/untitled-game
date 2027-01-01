@@ -29,6 +29,8 @@ After pulling changes that add dependencies, run `docker compose down -v` (delet
 
 The browser opens `/ws` on the client port. Vite forwards it to the server container (`SERVER_URL`, set in `docker-compose.yml`). The server checks the `Origin` header against `ALLOWED_ORIGINS` (it follows `CLIENT_PORT` by default). For any other host, set `ALLOWED_ORIGINS` in `.env`. Messages are defined with zod in `packages/shared/src/protocol.ts`.
 
+Other players: open the client in two tabs and each sees the other walk. A player sees others in its own chunk and the 8 around it (CHUNK_SIZE, default 16 tiles), and gets only changes each tick. Players can share a tile. Each guest gets a random Guest-NNNN name and hair colour. Load test: `docker compose run --rm server pnpm --filter @game/server bots -- 50 60` (50 bots for 60 s).
+
 ## Shared package
 
 `@game/shared` has a `source` export condition that points at `src/`. Vite and Vitest use it, so the client needs no shared build in dev. `pnpm build` still builds `dist/` (shared is built first). The server will use `dist/` in production and `tsx --conditions=source` in dev.

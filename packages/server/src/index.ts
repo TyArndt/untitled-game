@@ -8,6 +8,7 @@ const world = new World(
   await loadCollisionGrid(config.mapPath),
   config.tickRate,
   config.holdDelayMs,
+  { chunkSize: config.chunkSize, maxVisible: config.maxVisiblePlayers },
 );
 const app = createApp(config, world);
 const port = await app.start();

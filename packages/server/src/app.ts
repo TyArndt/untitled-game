@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { parseClientMessage } from '@game/shared';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
-import { guestAuth, type Authenticate } from './auth.js';
+import { guestAuth, type Authenticate, type Identity } from './auth.js';
 import type { ServerConfig } from './config.js';
 import { handleHealth } from './health.js';
 import { RateLimiter } from './rate-limit.js';
@@ -12,9 +12,17 @@ export const WS_PATH = '/ws';
 /** Dropped messages in a row-ish before the connection is closed as abusive. */
 const MAX_STRIKES = 200;
 
+export interface TickStats {
+  ticks: number;
+  avgMs: number;
+  maxMs: number;
+}
+
 export interface App {
   server: Server;
   world: World;
+  /** Time world.tick() took since the last call, then starts counting again. */
+  takeTickStats(): TickStats;
   /** Listen and start the tick. Resolves with the bound port. */
   start(): Promise<number>;
   stop(): Promise<void>;
@@ -56,13 +64,13 @@ export function createApp(
     Promise.resolve(authenticate(req)).then(
       (identity) => {
         if (!identity) return refuse(socket, '401 Unauthorized');
-        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, identity.playerId));
+        wss.handleUpgrade(req, socket, head, (ws) => onConnection(ws, identity));
       },
       () => refuse(socket, '500 Internal Server Error'),
     );
   });
 
-  function onConnection(ws: WebSocket, id: string): void {
+  function onConnection(ws: WebSocket, { playerId: id, profile }: Identity): void {
     alive.set(ws, true);
     const limiter = new RateLimiter(config.rateLimitPerSec, config.rateLimitBurst);
     let strikes = 0;
@@ -70,7 +78,7 @@ export function createApp(
       if (++strikes >= MAX_STRIKES) ws.close(1008, 'too many bad or excess messages');
     };
 
-    const player = world.add(id, (msg) => {
+    const player = world.add(id, profile, (msg) => {
       if (ws.readyState !== ws.OPEN) return;
       if (ws.bufferedAmount > config.maxBufferedBytes) {
         ws.close(1013, 'too slow'); // do not queue for a client that cannot keep up
@@ -106,6 +114,7 @@ export function createApp(
 
   // Fixed tick: each one is scheduled from the start time, so slow ticks do not add up as drift.
   let ticking = false;
+  let stats = { ticks: 0, totalMs: 0, maxMs: 0 };
   function runTicks(): void {
     const ms = 1000 / config.tickRate;
     const begin = performance.now();
@@ -116,11 +125,16 @@ export function createApp(
       setTimeout(
         () => {
           if (!ticking) return;
+          const t0 = performance.now();
           try {
             world.tick();
           } catch (err) {
             console.error('tick failed', err);
           }
+          const took = performance.now() - t0;
+          stats.ticks++;
+          stats.totalMs += took;
+          stats.maxMs = Math.max(stats.maxMs, took);
           next();
         },
         Math.max(0, begin + n * ms - performance.now()),
@@ -132,6 +146,11 @@ export function createApp(
   return {
     server,
     world,
+    takeTickStats() {
+      const { ticks, totalMs, maxMs } = stats;
+      stats = { ticks: 0, totalMs: 0, maxMs: 0 };
+      return { ticks, avgMs: ticks ? totalMs / ticks : 0, maxMs };
+    },
     start() {
       return new Promise((resolve, reject) => {
         server.once('error', reject);

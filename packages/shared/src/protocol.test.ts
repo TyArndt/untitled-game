@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_NAME_LENGTH, MAX_VISIBLE_PLAYERS } from './appearance.js';
 import { parseClientMessage, parseServerMessage } from './protocol.js';
 
 const ok = (m: unknown): unknown => parseClientMessage(JSON.stringify(m));
@@ -54,6 +55,8 @@ describe('server messages', () => {
       playerId: 'p1',
       tickRate: 5,
       holdDelayMs: 250,
+      name: 'Guest-1234',
+      hair: 0xd9a441,
       x: 1,
       y: 1,
       facing: 'down',
@@ -68,5 +71,35 @@ describe('server messages', () => {
     expect(
       parseServerMessage(JSON.stringify({ ...state, path: Array(300).fill(state.dest) })),
     ).toBeNull();
+  });
+});
+
+describe('delta message', () => {
+  const delta = {
+    type: 'delta',
+    tick: 9,
+    spawn: [{ id: 2, name: 'Guest-0002', hair: 0x7e542b, x: 3, y: 4, facing: 'up' }],
+    move: [{ id: 3, x: 5, y: 6, facing: 'left' }],
+    despawn: [4],
+  };
+  const parse = (m: unknown): unknown => parseServerMessage(JSON.stringify(m));
+
+  it('accepts spawn, move and despawn lists', () => {
+    expect(parse(delta)).toEqual(delta);
+    expect(parse({ ...delta, spawn: [], move: [], despawn: [] })).not.toBeNull();
+  });
+
+  it.each([
+    ['too many spawns', { spawn: Array(MAX_VISIBLE_PLAYERS + 1).fill(delta.spawn[0]) }],
+    ['too many moves', { move: Array(MAX_VISIBLE_PLAYERS + 1).fill(delta.move[0]) }],
+    ['too many despawns', { despawn: Array(MAX_VISIBLE_PLAYERS + 1).fill(4) }],
+    ['long name', { spawn: [{ ...delta.spawn[0], name: 'x'.repeat(MAX_NAME_LENGTH + 1) }] }],
+    ['empty name', { spawn: [{ ...delta.spawn[0], name: '' }] }],
+    ['hair out of range', { spawn: [{ ...delta.spawn[0], hair: 0x1000000 }] }],
+    ['extra field', { move: [{ ...delta.move[0], hp: 5 }] }],
+    ['negative id', { despawn: [-1] }],
+    ['missing list', { despawn: undefined }],
+  ])('rejects %s', (_name, patch) => {
+    expect(parse({ ...delta, ...patch })).toBeNull();
   });
 });
