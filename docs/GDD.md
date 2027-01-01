@@ -175,6 +175,7 @@ flowchart LR
 - In-game currency only. Business model undecided.
 - Housekeeper is limited to once per calendar month, with no consecutive-month limit.
 - Consignment fee (5%) is taken on sale only.
+- Development runs in Docker containers (Node 26, server, client, PostgreSQL) started with `docker compose up`. Source is bind-mounted for live reload. Local Node is only for the editor. Production also uses containers.
 
 ## 17. Roadmap
 Tasks are implemented in this order.
