@@ -994,8 +994,46 @@ TUNIC, TUNIC2, PANTS, BOOT = rgb("#4f9fe8"), rgb("#3a7fc4"), rgb("#6b5a8e"), rgb
 HAIR, HAIR2 = rgb("#c8c8c8"), rgb("#9a9a9a")   # grey: tint in engine
 
 
-def player_frame(direction, frame):
-    """Return (body, hair) 32x32 layers. frame 0/2 = step, 1 = stand."""
+# Extra hair styles, same grid and grey tint rule as player_hair.png. Style 0 is the original.
+HAIR_STYLES = {0: "player_hair.png", 1: "player_hair_short.png", 2: "player_hair_ponytail.png"}
+
+
+def hair_style(h, style, direction, bob, step, sx):
+    """Draw hair style 1 (short, cropped) or 2 (ponytail) on ImageDraw h. Head box is x 9-22, y 3-15 (+bob)."""
+    if style == 1:
+        if direction == "down":
+            h.rectangle([9, 2 + bob, 22, 5 + bob], fill=HAIR); h.rectangle([9, 6 + bob, 22, 6 + bob], fill=HAIR2)
+            h.rectangle([9, 6 + bob, 10, 8 + bob], fill=HAIR); h.rectangle([21, 6 + bob, 22, 8 + bob], fill=HAIR)
+            for x in (12, 14, 17, 19): h.point((x, 6 + bob), fill=HAIR)     # spiky fringe
+        elif direction == "up":
+            h.rectangle([9, 2 + bob, 22, 11 + bob], fill=HAIR); h.rectangle([9, 10 + bob, 22, 11 + bob], fill=HAIR2)
+        else:
+            bx0, bx1 = (9, 14) if sx > 0 else (17, 22)
+            h.rectangle([9, 2 + bob, 22, 6 + bob], fill=HAIR); h.rectangle([bx0, 6 + bob, bx1, 10 + bob], fill=HAIR)
+            h.rectangle([bx0, 10 + bob, bx1, 10 + bob], fill=HAIR2)
+            fx = 20 if sx > 0 else 9
+            h.rectangle([fx, 6 + bob, fx + 2, 6 + bob], fill=HAIR2)          # fringe over the brow
+    else:  # 2: ponytail
+        sw = step * sx                                                      # tail swings with the step
+        if direction == "down":
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([8, 7 + bob, 9, 13 + bob], fill=HAIR)
+            h.rectangle([22, 7 + bob, 23, 13 + bob], fill=HAIR); h.rectangle([10, 7 + bob, 21, 7 + bob], fill=HAIR2)
+            h.rectangle([7, 7 + bob, 8, 9 + bob], fill=HAIR2); h.rectangle([23, 7 + bob, 24, 9 + bob], fill=HAIR2)  # tie ends
+        elif direction == "up":
+            h.rectangle([8, 2 + bob, 23, 14 + bob], fill=HAIR); h.rectangle([8, 13 + bob, 23, 14 + bob], fill=HAIR2)
+            h.rectangle([14, 6 + bob, 17, 7 + bob], fill=HAIR2)               # tie
+            h.rectangle([14 + step, 15 + bob, 17 + step, 24 + bob], fill=HAIR); h.rectangle([16 + step, 15 + bob, 17 + step, 24 + bob], fill=HAIR2)
+        else:
+            bx0, bx1 = (8, 17) if sx > 0 else (14, 23)
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([bx0, 7 + bob, bx1, 11 + bob], fill=HAIR)
+            h.rectangle([bx0, 11 + bob, bx1, 11 + bob], fill=HAIR2)
+            tx = 4 if sx > 0 else 25                                         # tail sticks out behind the head
+            h.rectangle([tx + sw, 8 + bob, tx + sw + 3, 19 + bob], fill=HAIR); h.rectangle([tx + sw, 17 + bob, tx + sw + 3, 19 + bob], fill=HAIR2)
+            h.rectangle([tx + sw + (3 if sx > 0 else -1), 8 + bob, tx + sw + (4 if sx > 0 else 0), 9 + bob], fill=HAIR2)  # tie
+
+
+def player_frame(direction, frame, style=0):
+    """Return (body, hair) 32x32 layers. frame 0/2 = step, 1 = stand. style: 0 = default hair, see HAIR_STYLES."""
     body, hair = Image.new("RGBA", (S, S), CLEAR), Image.new("RGBA", (S, S), CLEAR)
     b, h = ImageDraw.Draw(body), ImageDraw.Draw(hair)
     step = (-1, 0, 1)[frame]           # -1 left foot fwd, +1 right foot fwd
@@ -1032,15 +1070,18 @@ def player_frame(direction, frame):
         ex = 19 if sx > 0 else 12
         b.rectangle([ex, 9 + bob, ex + 1, 11 + bob], fill=INK)
     # hair layer
-    if direction == "down":
-        h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([8, 7 + bob, 10, 11 + bob], fill=HAIR)
-        h.rectangle([21, 7 + bob, 23, 11 + bob], fill=HAIR); h.rectangle([10, 7 + bob, 21, 7 + bob], fill=HAIR2)
-    elif direction == "up":
-        h.rectangle([8, 2 + bob, 23, 14 + bob], fill=HAIR); h.rectangle([8, 13 + bob, 23, 14 + bob], fill=HAIR2)
+    if style == 0:
+        if direction == "down":
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([8, 7 + bob, 10, 11 + bob], fill=HAIR)
+            h.rectangle([21, 7 + bob, 23, 11 + bob], fill=HAIR); h.rectangle([10, 7 + bob, 21, 7 + bob], fill=HAIR2)
+        elif direction == "up":
+            h.rectangle([8, 2 + bob, 23, 14 + bob], fill=HAIR); h.rectangle([8, 13 + bob, 23, 14 + bob], fill=HAIR2)
+        else:
+            bx0, bx1 = (8, 17) if sx > 0 else (14, 23)
+            h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([bx0, 7 + bob, bx1, 13 + bob], fill=HAIR)
+            h.rectangle([bx0, 13 + bob, bx1, 13 + bob], fill=HAIR2)
     else:
-        bx0, bx1 = (8, 17) if sx > 0 else (14, 23)
-        h.rectangle([8, 2 + bob, 23, 7 + bob], fill=HAIR); h.rectangle([bx0, 7 + bob, bx1, 13 + bob], fill=HAIR)
-        h.rectangle([bx0, 13 + bob, bx1, 13 + bob], fill=HAIR2)
+        hair_style(h, style, direction, bob, step, sx)
     return body, hair
 
 
@@ -1084,6 +1125,26 @@ def boar_frame(f):  # faces right
     return im
 
 
+def write_hair_styles(bodyl):
+    """Write player_hair_short.png and player_hair_ponytail.png (96x128, grey, same grid as player_hair.png)
+    and hair_preview.png: one row per style, 12 frames (4 directions x 3 walk frames), body + hair, 3x."""
+    dirs = ("down", "left", "right", "up")
+    prev = Image.new("RGBA", (12 * S, len(HAIR_STYLES) * S), rgb("#8fd0a0"))
+    for style, name in HAIR_STYLES.items():
+        sheet = Image.new("RGBA", (3 * S, 4 * S), CLEAR)
+        for r, dn in enumerate(dirs):
+            for f in range(3):
+                sheet.paste(player_frame(dn, f, style)[1], (f * S, r * S))
+        if style:
+            sheet.save(os.path.join(HERE, name))
+        for r in range(4):
+            for f in range(3):
+                cell = (r * 3 + f) * S
+                prev.alpha_composite(bodyl.crop((f * S, r * S, f * S + S, r * S + S)), (cell, style * S))
+                prev.alpha_composite(sheet.crop((f * S, r * S, f * S + S, r * S + S)), (cell, style * S))
+    prev.resize((prev.width * 3, prev.height * 3), Image.NEAREST).save(os.path.join(HERE, "hair_preview.png"))
+
+
 def write_sprites():
     dirs = ("down", "left", "right", "up")
     C, R = 6, 4
@@ -1100,6 +1161,7 @@ def write_sprites():
         sheet.alpha_composite(boar_frame(f), ((3 + f) * S, 2 * S))
     sheet.save(os.path.join(HERE, "sprites.png"))
     bodyl.save(os.path.join(HERE, "player_body.png")); hairl.save(os.path.join(HERE, "player_hair.png"))
+    write_hair_styles(bodyl)
     prev = Image.new("RGBA", sheet.size, rgb("#8fd0a0")); prev.alpha_composite(sheet)
     prev.resize((sheet.width * 4, sheet.height * 4), Image.NEAREST).save(os.path.join(HERE, "sprites_preview.png"))
 
