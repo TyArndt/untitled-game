@@ -135,7 +135,7 @@ Gather and fight for materials, craft items, and use them to build and decorate 
 
 ## 13. Technical design
 - **Stack:** TypeScript monorepo (pnpm workspaces): `packages/shared`, `packages/server`, `packages/client`, and `assets/`. PixiJS client, Node server with WebSockets, PostgreSQL.
-- **Tooling:** Node 26, pnpm 9, TypeScript (strict), ESLint, Prettier, Vitest, Vite (client). All run in Docker containers (`docker compose up`); see `README.md`.
+- **Tooling:** Node 26, pnpm 10, TypeScript (strict), ESLint, Prettier, Vitest, Vite (client). All run in Docker containers (`docker compose up`); see `README.md`.
 - **Server:** fixed tick (about 4 to 5 per second, configurable). Server-authoritative. Chunk-based interest management (for example 16x16 tiles).
 - **Shared package:** tile math, collision, A* pathfinding, protocol types, and item and tile definitions.
 - **Protocol:** schema-validated messages (for example zod).
@@ -205,6 +205,7 @@ flowchart LR
 - Development runs in Docker containers (Node 26, server, client, PostgreSQL) started with `docker compose up`. Source is bind-mounted for live reload. Local Node is only for the editor. Production also uses containers.
 - Persistence and scheduled-work rules added to section 13 (2027-01-01): transactional item and currency moves with idempotency keys, and one durable UTC scheduler with row locks and catch-up. See `docs/ARCHITECTURE_REVIEW.md`.
 - Content is data in git (2027-01-01): Tiled object layers for placement, schema-validated JSON or YAML for items, NPCs, dialogue, quests, and events, reviewed by PR. Quests and dialogue use a fixed list of conditions and actions, with no script engine. No in-game world editor for alpha. Roadmap gains Task 9 (content pipeline) and Task 15 (quests), for 23 tasks.
+- Shared package is consumed from source (2027-01-01): `@game/shared` exports a `source` condition that points at `src/`. Vite, Vitest and the client type check use it, so dev needs no shared build. Production builds and the server use `dist/`. Movement is one pure `tickMovement` function in shared, so the client and the server run the same rules. The client tick rate defaults to 5 per second (`VITE_TICK_RATE`), and the client slides the sprite between tiles for smoothness.
 
 ## 17. Roadmap
 Tasks are implemented in this order.
