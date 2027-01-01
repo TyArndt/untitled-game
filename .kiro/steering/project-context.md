@@ -2,7 +2,7 @@
 
 This is a browser-based, tile-based MMO in the style of Nowhere Else and Beyond. It is in the alpha planning phase.
 
-The full design is in `docs/GDD.md`. Read it before starting work, and update its decision log (section 16) when choices change. The roadmap in section 17 lists 21 tasks in order.
+The full design is in `docs/GDD.md`. Read it before starting work, and update its decision log (section 16) when choices change. The roadmap in section 17 lists 23 tasks in order.
 
 ## Working agreements
 - Follow the roadmap order. Do one task at a time, and report after each task.
@@ -19,6 +19,8 @@ The full design is in `docs/GDD.md`. Read it before starting work, and update it
 - In-game currency only. Consignment: 5 listings per player (config), 5% fee on sale only, 90-day listings.
 - Housing: plots of 8x8, 12x12, and 20x20. Decay after 14 days without the owner entering the house. Housekeeper (once per calendar month) and insurance (90 days). Uninsured fallen houses go to a weekly auction with Saturday 2:00 PM server-time close and a 5-minute anti-snipe extension.
 - Alpha zones: starter city, low-danger wilderness, and housing zone.
+- Content is data in git: Tiled object layers place NPCs, spawns and nodes; zod-validated JSON or YAML under `content/` holds items, NPCs, dialogue, quests and events. Quests use a fixed list of conditions and actions. No script engine or in-game world editor for alpha. Changes go through PRs.
+- Git: `main` is protected. Work on a feature branch, open a PR, and merge only after the `sast` and `sca` checks pass.
 
 ## Status
 - Done: the GDD (`docs/GDD.md`) and this file. Task 1 (monorepo scaffold, tooling, Docker dev environment; see `README.md`).

@@ -19,6 +19,14 @@ docker compose up --build
 
 Optional: copy `.env.example` to `.env` to change ports or passwords. Source is bind-mounted, so edits reload live.
 
+Open the client URL to walk around the sample map: WASD or arrow keys, or click a tile. On touch screens use the arrow pad or tap a tile. Set `VITE_TICK_RATE` (1 to 20, default 5) in `.env` to change the tick rate.
+
+After pulling changes that add dependencies, run `docker compose down -v` (deletes the database) or remove the `node_modules_*` volumes, then `docker compose up --build`.
+
+## Shared package
+
+`@game/shared` has a `source` export condition that points at `src/`. Vite and Vitest use it, so the client needs no shared build in dev. `pnpm build` still builds `dist/` (shared is built first). The server will use `dist/` in production and `tsx --conditions=source` in dev.
+
 ## Commands (run inside containers)
 
 ```

@@ -1,6 +1,13 @@
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
 
 export default defineConfig({
+  // Serve the repo's assets/ folder at the site root (/placeholder/tileset.png, ...).
+  publicDir: '../../assets',
+  resolve: {
+    // Read @game/shared from src/ so dev and tests need no shared build step.
+    // The "source" condition is set in shared's package.json "exports".
+    conditions: ['source', ...defaultClientConditions],
+  },
   // Polling is needed for file watching on bind mounts from Windows.
   server: { watch: { usePolling: true } },
 });

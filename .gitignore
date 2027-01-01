@@ -9,3 +9,4 @@ coverage/
 # Python cache (art scripts)
 __pycache__/
 *.pyc
+.pnpm-store/
