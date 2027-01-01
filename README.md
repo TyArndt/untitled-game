@@ -17,7 +17,7 @@ docker compose up --build
 | Server health             | http://localhost:3000/health                  |
 | PostgreSQL                | localhost:5432 (user/password/db from `.env`) |
 
-Optional: copy `.env.example` to `.env` to change ports or passwords. Source is bind-mounted, so edits reload live.
+Optional: copy `.env.example` to `.env` to change ports or passwords. Source is bind-mounted, so edits reload live. The server and Vite poll for changes (`WATCH_POLLING`, `WATCH_INTERVAL_MS`), because Windows bind mounts send no file events; set `WATCH_POLLING=false` on Linux or macOS to save CPU.
 
 Open the client URL to walk around the sample map: WASD or arrow keys, or click a tile. On touch screens use the arrow pad or tap a tile. The server owns your position: the browser sends only what you want (a held key or a clicked tile), and draws where the server says you are. If the connection drops, the page shows _Offline_ and reconnects by itself.
 
