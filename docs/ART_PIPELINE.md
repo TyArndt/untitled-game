@@ -12,19 +12,22 @@ Paths are relative to `assets/placeholder/`. "Game" means the client loads it. "
 
 | File | Use | Size (px) | Grid | What it is |
 |---|---|---|---|---|
-| `tileset.png` | Game | 272x136 | 8 cols x 4 rows, cell 34x34 | 32 tiles, each with 1px extruded border |
+| `tileset.png` | Game | 272x510 | 8 cols x 15 rows, cell 34x34 | 118 tiles (ids 0-117), each with 1px extruded border |
 | `tileset.tsj` | Game | n/a | n/a | Tiled tileset: margin 1, spacing 2, tile names in `type` |
 | `sample_map.tmj` | Game (sample) | 20x15 tiles = 640x480 px | n/a | Tiled map with the 4 layers. Uses `tileset.tsj` |
 | `sprites.png` | Game | 192x128 | 6 cols x 4 rows, 32x32 | Player (cols 0-2, body+hair baked, grey hair) and monsters (cols 3-5) |
 | `player_body.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Body layer: skin, tunic, pants, boots |
 | `player_hair.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair only, grey (`#c8c8c8` and `#9a9a9a`). Tint in engine |
+| `player_hair_short.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 1 (short, spiky fringe). Same grid, grey and tint rule as `player_hair.png` |
+| `player_hair_ponytail.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 2 (ponytail, swings with the step). Same grid and tint rule |
+| `hair_preview.png` | Tool | 1152x288 | 3x, 12 cols x 3 rows | Human preview: body + hair, one row per style (0 base, 1 short, 2 ponytail), 4 directions x 3 walk frames |
 | `weapon_dagger.png` | Game | 96x128 | 3 x 4, 32x32 | Weapon layer, already placed in the hand |
 | `weapon_sword.png` | Game | 96x128 | 3 x 4, 32x32 | Same |
 | `weapon_stick.png` | Game | 96x128 | 3 x 4, 32x32 | Same |
 | `weapon_staff.png` | Game | 96x128 | 3 x 4, 32x32 | Same |
 | `weapons_layout.json` | Game | n/a | n/a | Frame grid, row order, draw order per direction, hand anchors, weapon file names |
 | `spells.png` | Game | 128x128 | 4 cols x 4 rows, 32x32 | Spell effects. Frames 3 and 7 are empty |
-| `tileset_preview.png` | Tool | 816x408 | 3x of tileset | Human preview, magenta background |
+| `tileset_preview.png` | Tool | 816x1530 | 3x of tileset | Human preview, magenta background |
 | `sprites_preview.png` | Tool | 768x512 | 4x of sprites | Human preview |
 | `spells_preview.png` | Tool | 512x512 | 4x of spells | Human preview |
 | `weapons_preview.png` | Tool | 1152x384 | 3x, 12 cols x 4 rows of 96px cells | Body + hair + weapon, 4 weapons side by side |
@@ -44,9 +47,9 @@ Paths are relative to `assets/placeholder/`. "Game" means the client loads it. "
 | Tile size | 32x32 |
 | Extrusion | 1px per side (edge pixels repeated), so a cell is 34x34 |
 | Tiled `margin` / `spacing` | 1 / 2 |
-| Columns / rows / count | 8 / 4 / 32 |
-| Image size | 272x136 (8x34, 4x34) |
-| Tile `id` | `row * 8 + col` (0 to 31) |
+| Columns / rows / count | 8 / 15 / 118 |
+| Image size | 272x510 (8x34, 15x34) |
+| Tile `id` | `row * 8 + col` (0 to 117) |
 | Map GID | `id + 1` (`firstgid` is 1). GID 0 means empty |
 | Source rectangle of tile `id` | `x = 1 + (id % 8) * 34`, `y = 1 + floor(id / 8) * 34`, size 32x32 |
 
@@ -67,7 +70,52 @@ Tile ids and names (the name is the `type` field of each entry in `tileset.tsj`)
 | 6 | sand_ripples | 14 | floor_tile | 22 | window | 30 | sign |
 | 7 | water | 15 | rug | 23 | fence | 31 | barrel |
 
-Transparency (checked on the PNG): ids 16-20 and 23-31 have transparent pixels. They are overlays, so put them on `decoration` or `overhead`, over a ground tile. Ids 0-15, 21 (door) and 22 (window) are fully opaque.
+Transparency of ids 0-31 (checked on the PNG): ids 16-20 and 23-31 have transparent pixels. They are overlays, so put them on `decoration` or `overhead`, over a ground tile. Ids 0-15, 21 (door) and 22 (window) are fully opaque.
+
+New tile groups (appended, ids never change). Transparent = overlay: put it on `decoration` or `overhead` over a ground tile. Opaque = base or building tile.
+
+**Starter city, ids 32-60** (Task 1)
+
+| ids | names | Layer |
+|---|---|---|
+| 32-34 | road_paved, road_paved_b, road_crosswalk | ground (opaque) |
+| 35-38 | curb_n, curb_s, curb_w, curb_e (pavement on that side) | ground (opaque) |
+| 39 | plaza_tile | ground (opaque) |
+| 40-44 | shopfront_general, shopfront_smith, shopfront_potion, shopfront_inn, shop_door | decoration (opaque, like wall) |
+| 45-46 | awning_red, awning_blue (hang over the tile below) | overhead or decoration (transparent) |
+| 47-49 | stall_fruit, stall_fish, stall_cloth | decoration (transparent) |
+| 50-51 | stall_canopy_red, stall_canopy_blue | overhead (transparent) |
+| 52-53 | crate, sack | decoration (transparent) |
+| 54-55 | signpost_left, signpost_right | decoration (transparent) |
+| 56-58 | hanging_sword, hanging_potion, hanging_bed (shop signs on a bracket) | decoration (transparent) |
+| 59-60 | street_lamp, well | decoration (transparent) |
+
+**Wilderness, ids 61-90** (Task 2)
+
+| ids | names | Layer |
+|---|---|---|
+| 61-62 | forest_floor, forest_floor_b | ground (opaque) |
+| 63-64 | pine_tree (trunk + crown), pine_canopy (crown only, for overhead) | decoration / overhead (transparent) |
+| 65-70 | dead_tree, stump, log, mushrooms, fern, tall_grass | decoration (transparent) |
+| 71-73 | swamp_mud, swamp_water, swamp_water_b | ground (opaque) |
+| 74-77 | lily_pads, reeds, cattails (transparent), bog_bubbles (opaque) | decoration / ground |
+| 78 | mangrove_roots | decoration (transparent) |
+| 79-84 | cliff_top, cliff_face, cliff_face_b, cliff_base, cliff_corner_l, cliff_corner_r | ground (opaque) |
+| 85 | boulder | decoration (transparent) |
+| 86-90 | pond_deep, pond_edge_n, pond_edge_s, pond_edge_w, pond_edge_e (sand bank on that side) | ground (opaque) |
+
+Cliff faces, corners, deep water and swamp water need `collision` rectangles in the map, like any other blocking tile.
+
+**House, ids 91-117** (Task 3, for Task 17)
+
+| ids | names | Layer |
+|---|---|---|
+| 91-94 | house_wall_wood, house_wall_brick, house_wall_plaster, house_wall_log | decoration (opaque, like wall) |
+| 95 | wall_trim (baseboard strip) | decoration (transparent) |
+| 96-101 | floor_plank_dark, floor_carpet_blue, floor_carpet_green, floor_checker, floor_flagstone, floor_herringbone | ground (opaque) |
+| 102-117 | wardrobe, dresser, stool, bench, fireplace, stove, counter, cabinet, plant_big, painting, wall_clock, curtains (opaque window), side_table_candle, bathtub, armchair, mirror | decoration (transparent, except curtains) |
+
+The exact `type` of every tile is in `tileset.tsj`. The extra tiles use one seeded RNG each (`seeded(n)`), so adding tiles never changes older tiles.
 
 ### 2.2 Map layers (`sample_map.tmj`)
 
@@ -114,7 +162,7 @@ For a tile at id 9 this gives `x = 1 + 1*34 = 35`, `y = 1 + 1*34 = 35`.
 ### 2.4 Adding new tiles
 
 1. Append only. Never reorder or remove ids. Existing maps store GIDs, so a reorder changes every map.
-2. In `make_placeholder.py`, add `("name", t_name())` at the END of the list in `build_tiles()`, with a `t_name()` function that returns a 32x32 RGBA image. Then run `python make_placeholder.py`. The script re-extrudes, grows the image by a row when needed (new id 32 starts row 4, making the image 272x170), and rewrites `tileset.png`, `tileset.tsj` (new `tilecount`, `imagewidth`, `imageheight`, `type` name) and the preview. If the new tile changes the `random.Random(11)` sequence of earlier tiles, their noise patterns can change, so create new tiles after the existing ones.
+2. In `make_placeholder.py`, add `("name", t_name())` at the END of the list in `build_tiles()`, with a `t_name()` function that returns a 32x32 RGBA image. Then run `python make_placeholder.py`. The script re-extrudes, grows the image by a row when needed (a new id that starts row 15 makes the image 272x544), and rewrites `tileset.png`, `tileset.tsj` (new `tilecount`, `imagewidth`, `imageheight`, `type` name) and the preview. If the new tile changes the `random.Random(11)` sequence of earlier tiles, their noise patterns can change, so create new tiles after the existing ones.
 3. Warning: `make_placeholder.py` also rewrites `sample_map.tmj` and `sprites.png`. Copy out any hand edits to the sample map first.
 4. For real art: keep 32x32 tiles, `margin` 1, `spacing` 2, and repeat each edge pixel 1px outward (Tiled does not extrude for you; use an extruding packer). Update `tileset.tsj` by hand in Tiled. The client needs no change.
 5. Blocking tiles need a `collision` rectangle in the `objects` layer of each map. A tile name in `type` does not block anything.
@@ -254,6 +302,7 @@ Effects at the hand: position in the character container at `layout.directions[d
 - For an exact main colour `C`, use tint `C * 255 / 200` per channel, capped at 255. Otherwise accept a slightly darker result. Pick one rule and use it for all players.
 - Tint the hair sprite only. Never tint the container, since that would tint body and weapon.
 
+Hair styles: the style is the file. Load `player_hair.png` (0), `player_hair_short.png` (1) or `player_hair_ponytail.png` (2) as the hair sheet. All three share the grid, the frame order, the 1px walk bob and the two greys, so the tint rule is the same and nothing else changes. The ponytail reaches out to x 3-29, inside the frame. Walk cycle check (body and all hair sheets): frames 0 and 2 sit 1px lower than frame 1 in every direction, the hair top follows the head, and nothing leaves the 32x32 frame. `hair_preview.png` shows every style, direction and frame.
 Clothing colour (GDD section 4 says players pick hair AND clothing colours): the body sheet has fixed colours, so there is no tint layer for clothes yet. Add one as described in 3.5.
 
 ### 3.5 Adding a weapon or other equipment layer
@@ -346,7 +395,7 @@ const FIREBALL = [0, 1, 2, 1], ICICLE = [4, 5, 6, 5], HEAL = [8, 9, 10, 11], POI
 - Weapons are held upright in every direction and frame. They follow the arm swing and body bob but have no swing animation.
 - Only the right hand holds a weapon. The hand anchor is per walk frame, not per action.
 - Player has one walk animation (idle is frame 1). No run, sit or other poses.
-- Hair is a single style, with tint as the only variation. `sprites.png` has the grey hair baked into the player block, so use the separate layers when the player's hair colour matters.
+- Hair has three styles (0 = `player_hair.png`, 1 = `player_hair_short.png`, 2 = `player_hair_ponytail.png`), with tint as the colour choice. `sprites.png` has the style-0 grey hair baked into the player block, so use the separate layers when the player's hair style or colour matters.
 - Body has fixed colours. There is no clothing tint layer yet (see 3.5).
 - The slime has only a front view. Wolf and boar face right only (flip for left). No up or down views for wolf and boar.
 - Tile `type` names are labels only. Collision comes from map `objects` rectangles. The roof tile (id 12) is not used in the sample map.
@@ -360,7 +409,7 @@ Needs Python 3 and Pillow (`pip install pillow`). Run from `assets/placeholder/`
 
 | Command | Writes | Notes |
 |---|---|---|
-| `python make_placeholder.py` | `tileset.png`, `tileset.tsj`, `tileset_preview.png`, `sample_map.tmj`, `sprites.png`, `player_body.png`, `player_hair.png`, `sprites_preview.png` | Also prints the tile list. Overwrites `sample_map.tmj` |
+| `python make_placeholder.py` | `tileset.png`, `tileset.tsj`, `tileset_preview.png`, `sample_map.tmj`, `sprites.png`, `player_body.png`, `player_hair.png`, `player_hair_short.png`, `player_hair_ponytail.png`, `hair_preview.png`, `sprites_preview.png` | Also prints the tile list. Overwrites `sample_map.tmj` |
 | `python make_spells.py` | `spells.png`, `spells_preview.png` | Imports the palette from `make_placeholder.py` and changes none of its output |
 | `python make_weapons.py` | `weapon_dagger.png`, `weapon_sword.png`, `weapon_stick.png`, `weapon_staff.png`, `weapons_layout.json`, `weapons_preview.png` | Imports the palette and the pose from `make_placeholder.py`. Hand positions must mirror `player_frame()`, so if the body pose changes, update `hand()` in `make_weapons.py` |
 
