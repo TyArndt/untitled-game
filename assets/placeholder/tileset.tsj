@@ -5,13 +5,13 @@
  "name": "placeholder",
  "image": "tileset.png",
  "imagewidth": 272,
- "imageheight": 136,
+ "imageheight": 272,
  "tilewidth": 32,
  "tileheight": 32,
  "margin": 1,
  "spacing": 2,
  "columns": 8,
- "tilecount": 32,
+ "tilecount": 61,
  "tiles": [
   {
    "id": 0,
@@ -140,6 +140,122 @@
   {
    "id": 31,
    "type": "barrel"
+  },
+  {
+   "id": 32,
+   "type": "road_paved"
+  },
+  {
+   "id": 33,
+   "type": "road_paved_b"
+  },
+  {
+   "id": 34,
+   "type": "road_crosswalk"
+  },
+  {
+   "id": 35,
+   "type": "curb_n"
+  },
+  {
+   "id": 36,
+   "type": "curb_s"
+  },
+  {
+   "id": 37,
+   "type": "curb_w"
+  },
+  {
+   "id": 38,
+   "type": "curb_e"
+  },
+  {
+   "id": 39,
+   "type": "plaza_tile"
+  },
+  {
+   "id": 40,
+   "type": "shopfront_general"
+  },
+  {
+   "id": 41,
+   "type": "shopfront_smith"
+  },
+  {
+   "id": 42,
+   "type": "shopfront_potion"
+  },
+  {
+   "id": 43,
+   "type": "shopfront_inn"
+  },
+  {
+   "id": 44,
+   "type": "shop_door"
+  },
+  {
+   "id": 45,
+   "type": "awning_red"
+  },
+  {
+   "id": 46,
+   "type": "awning_blue"
+  },
+  {
+   "id": 47,
+   "type": "stall_fruit"
+  },
+  {
+   "id": 48,
+   "type": "stall_fish"
+  },
+  {
+   "id": 49,
+   "type": "stall_cloth"
+  },
+  {
+   "id": 50,
+   "type": "stall_canopy_red"
+  },
+  {
+   "id": 51,
+   "type": "stall_canopy_blue"
+  },
+  {
+   "id": 52,
+   "type": "crate"
+  },
+  {
+   "id": 53,
+   "type": "sack"
+  },
+  {
+   "id": 54,
+   "type": "signpost_left"
+  },
+  {
+   "id": 55,
+   "type": "signpost_right"
+  },
+  {
+   "id": 56,
+   "type": "hanging_sword"
+  },
+  {
+   "id": 57,
+   "type": "hanging_potion"
+  },
+  {
+   "id": 58,
+   "type": "hanging_bed"
+  },
+  {
+   "id": 59,
+   "type": "street_lamp"
+  },
+  {
+   "id": 60,
+   "type": "well"
   }
  ]
 }

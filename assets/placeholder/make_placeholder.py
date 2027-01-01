@@ -253,9 +253,208 @@ def t_barrel():
     return im
 
 
+# ---------------- Task 1: starter city tiles (ids 32-60) ----------------
+ROAD, ROAD2, ROAD3 = rgb("#8d8f9c"), rgb("#74768a"), rgb("#a7a9b7")
+CURB, CURB2 = rgb("#d5d7df"), rgb("#9a9cab")
+AWN_R, AWN_R2, AWN_B, AWN_B2 = rgb("#e8554e"), rgb("#b8423c"), rgb("#4a7fd6"), rgb("#3561ad")
+GOLD, GREEN, ORANGE, SILVER = rgb("#f2c230"), rgb("#58b84a"), rgb("#f0922f"), rgb("#dfe4ee")
+PURPLE = rgb("#9a6bd1")
+
+
+def seeded(n):
+    return random.Random(1000 + n)
+
+
+def t_road(rng, v=0):
+    """Paved road: rows of flat stones. v=1 is a variant with a crack and a dark stone."""
+    im, d = tile(ROAD)
+    for y in range(0, S, 8):
+        d.line([(0, y + 7), (S - 1, y + 7)], fill=ROAD2)
+        for x in range((y // 8 % 2) * 8, S, 16):
+            d.line([(x, y), (x, y + 6)], fill=ROAD2)
+    noise(d, rng, ROAD3, 14)
+    if v:
+        d.line([(5, 3), (9, 6), (10, 12)], fill=ROAD2); d.rectangle([18, 17, 24, 22], fill=ROAD2)
+    return im
+
+
+def t_crosswalk():
+    im, d = tile(ROAD)
+    for x in range(2, S, 8): d.rectangle([x, 0, x + 4, S - 1], fill=WHITE)
+    return im
+
+
+def t_curb(side):
+    """Road on one side, a raised pavement edge on the other. side = where the pavement is."""
+    im, d = tile(ROAD)
+    box = {"n": [0, 0, 31, 9], "s": [0, 22, 31, 31], "w": [0, 0, 9, 31], "e": [22, 0, 31, 31]}[side]
+    d.rectangle(box, fill=CURB)
+    line = {"n": [0, 10, 31, 11], "s": [0, 20, 31, 21], "w": [10, 0, 11, 31], "e": [20, 0, 21, 31]}[side]
+    d.rectangle(line, fill=CURB2)
+    return im
+
+
+def t_plaza(rng):
+    im, d = tile(CURB)
+    for y in range(0, S, 16):
+        for x in range(0, S, 16):
+            if (x + y) // 16 % 2: d.rectangle([x, y, x + 15, y + 15], fill=STONE3)
+    d.line([(0, 0), (S - 1, 0)], fill=CURB2); d.line([(0, 0), (0, S - 1)], fill=CURB2)
+    noise(d, rng, CURB2, 6)
+    return im
+
+
+def shop_base(wall, awn, awn2):
+    """Shop front: wall, striped awning on top, window in the middle, counter at the bottom."""
+    im, d = tile(wall)
+    d.rectangle([0, 0, 31, 3], fill=WOOD3)
+    for x in range(0, S, 8):
+        d.rectangle([x, 4, x + 3, 12], fill=awn); d.rectangle([x + 4, 4, x + 7, 12], fill=WHITE)
+    d.rectangle([0, 12, 31, 13], fill=awn2)
+    d.rectangle([4, 16, 27, 28], fill=WOOD2); d.rectangle([6, 18, 25, 26], fill=WATER)
+    d.rectangle([7, 19, 10, 21], fill=FOAM); d.rectangle([4, 28, 27, 30], fill=WOOD)
+    return im, d
+
+
+def t_shop(kind):
+    awn, awn2 = {"general": (AWN_R, AWN_R2), "smith": (STONE2, INK), "potion": (PURPLE, AWN_B2),
+                 "inn": (AWN_B, AWN_B2)}[kind]
+    im, d = shop_base(WALL, awn, awn2)
+    if kind == "general":   # bread, apple, jar
+        d.rectangle([9, 22, 13, 25], fill=ORANGE); d.rectangle([16, 22, 19, 25], fill=RED); d.rectangle([21, 21, 23, 25], fill=SILVER)
+    elif kind == "smith":   # anvil and glowing forge
+        d.rectangle([9, 23, 17, 25], fill=INK); d.rectangle([12, 25, 14, 26], fill=INK); d.rectangle([20, 20, 24, 25], fill=ORANGE)
+    elif kind == "potion":  # bottles
+        for x, c in ((9, RED), (14, GREEN), (19, BLUE)): d.rectangle([x, 21, x + 2, 25], fill=c); d.point((x + 1, 20), fill=WHITE)
+    else:                   # lit candle and mug
+        d.rectangle([10, 22, 11, 25], fill=WHITE); d.point((10, 21), fill=YELLOW); d.rectangle([18, 22, 21, 25], fill=WOOD)
+    return im
+
+
+def t_shop_door():
+    im, d = shop_base(WALL, AWN_R, AWN_R2)
+    d.rectangle([4, 14, 27, 31], fill=WALL)        # clear the window part, draw a door
+    d.rectangle([8, 14, 23, 31], fill=WOOD2); d.rectangle([10, 16, 21, 31], fill=WOOD)
+    d.rectangle([18, 23, 19, 25], fill=YELLOW); d.rectangle([12, 18, 19, 20], fill=FOAM)
+    return im
+
+
+def t_awning(c, c2):
+    """Overlay: striped cloth that hangs over the tile below. Transparent underneath."""
+    im, d = tile()
+    for x in range(0, S, 8):
+        d.rectangle([x, 0, x + 3, 15], fill=c); d.rectangle([x + 4, 0, x + 7, 15], fill=WHITE)
+        d.polygon([(x, 16), (x + 7, 16), (x + 3, 20)], fill=c); d.polygon([(x + 4, 16), (x + 7, 16), (x + 7, 19)], fill=WHITE)
+    d.rectangle([0, 0, 31, 1], fill=c2)
+    return im
+
+
+def t_stall(kind):
+    """Market stall table front with goods. Transparent above the table."""
+    im, d = tile()
+    d.rectangle([2, 14, 29, 27], fill=WOOD); d.rectangle([2, 24, 29, 27], fill=WOOD2)
+    d.rectangle([3, 27, 5, 31], fill=WOOD3); d.rectangle([26, 27, 28, 31], fill=WOOD3)
+    if kind == "fruit":
+        for i, c in enumerate((RED, ORANGE, YELLOW, GREEN, RED, ORANGE)):
+            d.ellipse([4 + i * 4, 9 + (i % 2), 8 + i * 4, 15 + (i % 2)], fill=c)
+    elif kind == "fish":
+        for y, c in ((9, SILVER), (12, rgb("#9fc5e8"))):
+            d.ellipse([5, y, 15, y + 4], fill=c); d.polygon([(15, y + 2), (19, y), (19, y + 4)], fill=c); d.point((7, y + 1), fill=INK)
+        d.ellipse([20, 11, 27, 15], fill=SILVER); d.point((22, 12), fill=INK)
+    else:  # cloth rolls
+        for i, c in enumerate((RED, BLUE, YELLOW, PINK)):
+            d.rectangle([4 + i * 6, 8, 8 + i * 6, 14], fill=c); d.line([(4 + i * 6, 10), (8 + i * 6, 10)], fill=WHITE)
+    return im
+
+
+def t_canopy_cloth(c, c2):
+    """Overhead: the cloth roof of a market stall. Draw on `overhead`, it is see-through at the edges."""
+    im, d = tile()
+    d.rectangle([0, 2, 31, 22], fill=c)
+    for x in range(0, S, 8): d.rectangle([x + 4, 2, x + 7, 22], fill=WHITE)
+    d.rectangle([0, 20, 31, 22], fill=c2)
+    for x in range(0, S, 8): d.polygon([(x, 23), (x + 7, 23), (x + 3, 27)], fill=c if (x // 8) % 2 == 0 else WHITE)
+    return im
+
+
+def t_crate():
+    im, d = tile()
+    d.rectangle([4, 8, 27, 30], fill=WOOD); d.rectangle([4, 8, 27, 30], outline=WOOD3)
+    d.line([(4, 8), (27, 30)], fill=WOOD2); d.line([(27, 8), (4, 30)], fill=WOOD2)
+    return im
+
+
+def t_sack():
+    im, d = tile()
+    d.ellipse([6, 10, 25, 30], fill=rgb("#d9c08a")); d.polygon([(11, 12), (21, 12), (19, 5), (13, 5)], fill=rgb("#d9c08a"))
+    d.line([(11, 12), (21, 12)], fill=WOOD2); d.ellipse([10, 17, 16, 22], fill=rgb("#efdcae"))
+    return im
+
+
+def t_signpost(direction):
+    im, d = tile()
+    d.rectangle([14, 6, 17, 31], fill=WOOD2)
+    if direction == "left":
+        d.polygon([(2, 10), (7, 5), (24, 5), (24, 15), (7, 15)], fill=WOOD)
+        d.line([(9, 10), (19, 10)], fill=WOOD3)
+    else:
+        d.polygon([(29, 10), (24, 5), (7, 5), (7, 15), (24, 15)], fill=WOOD)
+        d.line([(12, 10), (22, 10)], fill=WOOD3)
+    return im
+
+
+def t_hanging(kind):
+    """Shop sign on a bracket. Draw on `decoration` next to a shop front."""
+    im, d = tile()
+    d.rectangle([0, 3, 20, 4], fill=INK); d.line([(16, 5), (16, 9)], fill=INK); d.line([(26, 5), (26, 9)], fill=INK)
+    d.rectangle([10, 9, 29, 27], fill=WOOD2); d.rectangle([12, 11, 27, 25], fill=WOOD)
+    if kind == "sword":
+        d.rectangle([19, 12, 20, 21], fill=SILVER); d.rectangle([16, 19, 23, 20], fill=INK); d.rectangle([19, 21, 20, 24], fill=WOOD3)
+    elif kind == "potion":
+        d.rectangle([18, 12, 21, 15], fill=SILVER); d.ellipse([15, 15, 24, 24], fill=PURPLE); d.point((17, 17), fill=WHITE)
+    else:  # bed for the inn
+        d.rectangle([14, 17, 25, 22], fill=BLUE); d.rectangle([14, 14, 17, 22], fill=WHITE); d.rectangle([14, 22, 15, 24], fill=WOOD3); d.rectangle([24, 22, 25, 24], fill=WOOD3)
+    return im
+
+
+def t_street_lamp():
+    im, d = tile()
+    d.rectangle([14, 10, 17, 30], fill=INK); d.rectangle([11, 28, 20, 31], fill=INK)
+    d.rectangle([10, 2, 21, 11], fill=INK); d.rectangle([12, 4, 19, 10], fill=YELLOW); d.rectangle([13, 5, 14, 7], fill=WHITE)
+    return im
+
+
+def t_well():
+    im, d = tile()
+    d.rectangle([3, 16, 28, 30], fill=STONE2); d.rectangle([5, 17, 26, 29], fill=STONE)
+    d.rectangle([7, 18, 24, 22], fill=WATER2)
+    d.rectangle([3, 3, 5, 17], fill=WOOD2); d.rectangle([26, 3, 28, 17], fill=WOOD2); d.rectangle([2, 2, 29, 5], fill=ROOF)
+    d.line([(15, 6), (15, 14)], fill=WOOD3); d.rectangle([13, 13, 17, 15], fill=WOOD)
+    return im
+
+
+def city_tiles():
+    """Starter city, ids 32-60: roads, shop fronts, awnings, market stalls, signs and city props."""
+    return [
+        ("road_paved", t_road(seeded(0))), ("road_paved_b", t_road(seeded(1), 1)),
+        ("road_crosswalk", t_crosswalk()),
+        ("curb_n", t_curb("n")), ("curb_s", t_curb("s")), ("curb_w", t_curb("w")), ("curb_e", t_curb("e")),
+        ("plaza_tile", t_plaza(seeded(2))),
+        ("shopfront_general", t_shop("general")), ("shopfront_smith", t_shop("smith")),
+        ("shopfront_potion", t_shop("potion")), ("shopfront_inn", t_shop("inn")), ("shop_door", t_shop_door()),
+        ("awning_red", t_awning(AWN_R, AWN_R2)), ("awning_blue", t_awning(AWN_B, AWN_B2)),
+        ("stall_fruit", t_stall("fruit")), ("stall_fish", t_stall("fish")), ("stall_cloth", t_stall("cloth")),
+        ("stall_canopy_red", t_canopy_cloth(AWN_R, AWN_R2)), ("stall_canopy_blue", t_canopy_cloth(AWN_B, AWN_B2)),
+        ("crate", t_crate()), ("sack", t_sack()),
+        ("signpost_left", t_signpost("left")), ("signpost_right", t_signpost("right")),
+        ("hanging_sword", t_hanging("sword")), ("hanging_potion", t_hanging("potion")), ("hanging_bed", t_hanging("bed")),
+        ("street_lamp", t_street_lamp()), ("well", t_well()),
+    ]
+
+
 def build_tiles():
     r = random.Random(11)
-    return [
+    tiles = [
         ("grass", t_grass(r)), ("grass_b", t_grass(r, 1)), ("grass_flowers", t_grass(r, 2)),
         ("dirt_path", t_dirt(r)), ("dirt_path_pebbles", t_dirt(r, 1)),
         ("sand", t_sand(r)), ("sand_ripples", t_sand(r, 1)), ("water", t_water(r)),
@@ -268,6 +467,10 @@ def build_tiles():
         ("bed", t_bed()), ("table", t_table()), ("chair", t_chair()), ("chest", t_chest()),
         ("bookshelf", t_shelf()), ("lamp", t_lamp()), ("sign", t_sign()), ("barrel", t_barrel()),
     ]
+    # New tiles are APPENDED below, one group per task. Never reorder. Each new tile uses its own
+    # seeded RNG (see seeded()), so the noise of earlier tiles never changes.
+    tiles += city_tiles()
+    return tiles
 
 
 def extrude(t):
