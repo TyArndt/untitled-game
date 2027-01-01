@@ -1,5 +1,5 @@
 FROM node:26-slim
-RUN npm install -g pnpm@9.15.9
+RUN npm install -g pnpm@10.34.11
 WORKDIR /app
 # Install dependencies in a cached layer. Source comes from a bind mount in dev.
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
