@@ -23,6 +23,14 @@
 ## 3. Core loop
 Gather and fight for materials, craft items, and use them to build and decorate a house. Visit friends' homes and neighborhoods. Spend currency on housing services, and trade through the consignment shop.
 
+### 3.1 NPCs, dialogue, and quests
+- **NPCs:** placed on a Tiled object layer (see section 13, Content pipeline). Each NPC has an id, a sprite, a position or patrol path, and optional roles: shopkeeper, quest giver, trainer, or flavor.
+- **Dialogue:** a tree of nodes. Each node has text and a list of replies. A reply can have conditions (it shows only when they are true) and actions (they run when it is picked).
+- **Quests:** a list of steps. Each step has a goal (for example gather 5 wolf pelts, talk to an NPC, reach a tile, defeat a monster) and rewards on completion (items, currency, skill experience).
+- **Conditions and actions** come from one fixed list defined in code, for example `hasItem`, `skillAtLeast`, `questStep`, `giveItem`, `takeItem`, `giveCurrency`, `startQuest`, `teleport`. A new kind is added to the list in code, with tests. There is no free-form scripting.
+- **Server-authoritative:** the server checks every condition and runs every action. Item and currency rewards follow the persistence rules in section 13.
+- **Alpha content:** a few starter-city quests that teach the loop (gather, craft, buy a plot, place furniture), plus a few wilderness quests tied to monsters and bosses.
+
 ## 4. Characters
 - One character per account. A character occupies one tile.
 - Fixed base body. Players choose hair and clothing colors.
@@ -142,6 +150,14 @@ Gather and fight for materials, craft items, and use them to build and decorate 
   - Jobs are catch-up safe: after downtime the loop processes everything overdue.
   - Each job does its work and marks itself done in the same transaction.
   - An auction bid takes the auction row lock. It extends the close time and refunds the outbid player in the same transaction.
+- **Content pipeline:** content is data in git, not code and not an in-game editor.
+  - **Maps:** authored in Tiled. Object layers place NPCs, monster spawns, resource nodes, zone edges, safe points, and event areas, using custom properties for ids and settings.
+  - **Data files:** items, recipes, monsters, NPCs, dialogue, quests, shops, and events are JSON or YAML files under `content/`, one file per thing or per small group.
+  - **Validation:** every file is checked against a zod schema in `packages/shared`. Cross-references (an item id in a recipe, an NPC id in a quest) are checked too. A bad file fails the build and the PR.
+  - **Loading:** the server loads and validates all content at start. In development it reloads on file change.
+  - **Review:** content changes go through feature branches and PRs like code, so the security scans and tests run on them.
+  - **Live tools:** game-master commands (spawn, teleport, start or stop an event, kick, ban) are admin-only, logged, and checked on the server. They change the live world, not the content files.
+  - **Later, not alpha:** an in-game world editor that reuses the house editor, and a sandboxed script engine only if the fixed condition and action list proves too limited.
 
 ```mermaid
 flowchart LR
@@ -188,6 +204,7 @@ flowchart LR
 - Consignment fee (5%) is taken on sale only.
 - Development runs in Docker containers (Node 26, server, client, PostgreSQL) started with `docker compose up`. Source is bind-mounted for live reload. Local Node is only for the editor. Production also uses containers.
 - Persistence and scheduled-work rules added to section 13 (2027-01-01): transactional item and currency moves with idempotency keys, and one durable UTC scheduler with row locks and catch-up. See `docs/ARCHITECTURE_REVIEW.md`.
+- Content is data in git (2027-01-01): Tiled object layers for placement, schema-validated JSON or YAML for items, NPCs, dialogue, quests, and events, reviewed by PR. Quests and dialogue use a fixed list of conditions and actions, with no script engine. No in-game world editor for alpha. Roadmap gains Task 9 (content pipeline) and Task 15 (quests), for 23 tasks.
 
 ## 17. Roadmap
 Tasks are implemented in this order.
@@ -200,18 +217,20 @@ Tasks are implemented in this order.
 6. Accounts, characters, and persistence
 7. Deployment and first playtest
 8. Zones, transitions, and safe points
-9. Items, inventory, gathering, and skills
-10. Crafting and stations
-11. Friends and moderation tools
-12. Turn-based combat and monsters
-13. Bosses and events
-14. Currency, NPC shops, and consignment
-15. Housing foundation
-16. House editor and furniture
-17. Permissioned storage
-18. House decay, housekeeper, and insurance
-19. Auction house
-20. Neighborhoods
-21. Alpha hardening
+9. Content pipeline: data schemas and loader, Tiled object layers, NPCs and dialogue
+10. Items, inventory, gathering, and skills
+11. Crafting and stations
+12. Friends, moderation, and game-master tools
+13. Turn-based combat and monsters
+14. Bosses and events
+15. Quests
+16. Currency, NPC shops, and consignment
+17. Housing foundation
+18. House editor and furniture
+19. Permissioned storage
+20. House decay, housekeeper, and insurance
+21. Auction house
+22. Neighborhoods
+23. Alpha hardening
 
-**Out of scope for alpha:** parties and guilds, equipment sprite layers, audio, real-money features, and multiple characters per account.
+**Out of scope for alpha:** parties and guilds, equipment sprite layers, audio, real-money features, multiple characters per account, an in-game world editor, and a script engine.
