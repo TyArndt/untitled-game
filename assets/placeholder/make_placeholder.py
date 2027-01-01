@@ -651,6 +651,230 @@ def wilderness_tiles():
     ]
 
 
+# ---------------- Task 3: house tiles (ids 91-117), for Task 17 ----------------
+PLANK_D, PLANK_D2 = rgb("#8a5a32"), rgb("#6b431f")
+BRICK, BRICK2, PLASTER, PLASTER2 = rgb("#b8583f"), rgb("#8f402c"), rgb("#f4ecdc"), rgb("#d8cdb6")
+LOG, LOG2 = rgb("#a9743c"), rgb("#7e542b")
+CARPET_B, CARPET_B2, CARPET_G, CARPET_G2 = rgb("#4a6fc0"), rgb("#3a58a0"), rgb("#4f9a5a"), rgb("#3d7d47")
+CREAM, TEAL = rgb("#fff1c9"), rgb("#4aa8a0")
+
+
+def t_house_wall(kind, rng):
+    if kind == "wood":       # vertical boards
+        im, d = tile(WOOD)
+        for x in range(0, S, 8): d.line([(x, 0), (x, 31)], fill=WOOD2); d.line([(x + 3, 0), (x + 3, 31)], fill=WOOD3 if x % 16 == 0 else WOOD2)
+        noise(d, rng, WOOD2, 8)
+    elif kind == "brick":
+        im, d = tile(BRICK)
+        for y in range(0, S, 8):
+            d.line([(0, y + 7), (S - 1, y + 7)], fill=BRICK2)
+            for x in range((y // 8 % 2) * 8, S, 16): d.line([(x, y), (x, y + 7)], fill=BRICK2)
+        noise(d, rng, ROOF, 10)
+    elif kind == "plaster":
+        im, d = tile(PLASTER); noise(d, rng, PLASTER2, 14)
+        d.rectangle([0, 0, 31, 1], fill=WOOD2); d.rectangle([0, 30, 31, 31], fill=WOOD2)
+        d.line([(0, 15), (31, 15)], fill=PLASTER2)
+    else:                    # log cabin: stacked logs
+        im, d = tile(LOG)
+        for y in range(0, S, 8):
+            d.rectangle([0, y, 31, y + 1], fill=WOOD); d.rectangle([0, y + 6, 31, y + 7], fill=LOG2)
+            d.ellipse([0, y, 5, y + 7], fill=LOG2); d.ellipse([26, y, 31, y + 7], fill=LOG2)
+    return im
+
+
+def t_wall_trim():
+    """Overlay: a baseboard strip along the bottom of a wall tile, with a darker line on top."""
+    im, d = tile()
+    d.rectangle([0, 26, 31, 31], fill=WHITE); d.rectangle([0, 26, 31, 26], fill=WOOD2); d.rectangle([0, 31, 31, 31], fill=WOOD2)
+    return im
+
+
+def t_floor_plank_dark(rng):
+    im, d = tile(PLANK_D)
+    for y in range(0, S, 8): d.line([(0, y + 7), (S - 1, y + 7)], fill=PLANK_D2)
+    for x, y in ((6, 0), (20, 8), (12, 16), (26, 24)): d.line([(x, y), (x, y + 6)], fill=PLANK_D2)
+    noise(d, rng, PLANK_D2, 6)
+    return im
+
+
+def t_carpet(c, c2):
+    im, d = tile(c)
+    d.rectangle([0, 0, 31, 31], outline=c2); d.rectangle([2, 2, 29, 29], outline=CREAM)
+    for x in range(5, 28, 6):
+        for y in range(5, 28, 6): d.point((x, y), fill=c2)
+    return im
+
+
+def t_floor_checker():
+    im, d = tile(WHITE)
+    for y in range(0, S, 8):
+        for x in range(0, S, 8):
+            if (x + y) // 8 % 2: d.rectangle([x, y, x + 7, y + 7], fill=INK)
+    return im
+
+
+def t_flagstone(rng):
+    im, d = tile(STONE)
+    for box in ([0, 0, 13, 11], [14, 0, 31, 13], [0, 12, 9, 31], [10, 14, 24, 31], [25, 14, 31, 31]):
+        d.rectangle(box, outline=STONE2); d.line([(box[0] + 1, box[1] + 1), (box[2] - 1, box[1] + 1)], fill=STONE3)
+    noise(d, rng, STONE2, 8)
+    return im
+
+
+def t_herringbone():
+    im, d = tile(WOOD)
+    for y in range(0, S, 8):
+        for x in range(0, S, 16):
+            ox = x + (8 if (y // 8) % 2 else 0)
+            d.rectangle([ox, y, ox + 7, y + 7], outline=WOOD2)
+            d.line([(ox + 1, y + 1), (ox + 6, y + 6)], fill=WOOD2)
+            d.rectangle([ox - 8, y, ox - 1, y + 7], outline=WOOD2)
+    return im
+
+
+def t_wardrobe():
+    im, d = tile()
+    d.rectangle([4, 2, 27, 30], fill=WOOD2); d.rectangle([6, 4, 25, 28], fill=WOOD)
+    d.line([(15, 4), (15, 28)], fill=WOOD3); d.rectangle([12, 15, 13, 17], fill=YELLOW); d.rectangle([18, 15, 19, 17], fill=YELLOW)
+    d.rectangle([4, 2, 27, 3], fill=WOOD3)
+    return im
+
+
+def t_dresser():
+    im, d = tile()
+    d.rectangle([3, 8, 28, 30], fill=WOOD2); d.rectangle([3, 8, 28, 10], fill=WOOD3)
+    for y in (12, 19): d.rectangle([5, y, 26, y + 5], fill=WOOD); d.rectangle([14, y + 2, 17, y + 3], fill=YELLOW)
+    return im
+
+
+def t_stool():
+    im, d = tile()
+    d.ellipse([8, 14, 23, 21], fill=WOOD); d.ellipse([8, 14, 23, 19], fill=WOOD2)
+    d.ellipse([9, 15, 22, 19], fill=WOOD); d.rectangle([10, 20, 12, 29], fill=WOOD2); d.rectangle([19, 20, 21, 29], fill=WOOD2)
+    return im
+
+
+def t_bench():
+    im, d = tile()
+    d.rectangle([1, 14, 30, 19], fill=WOOD); d.rectangle([1, 19, 30, 20], fill=WOOD2)
+    d.rectangle([3, 20, 6, 29], fill=WOOD2); d.rectangle([25, 20, 28, 29], fill=WOOD2)
+    return im
+
+
+def t_fireplace():
+    im, d = tile()
+    d.rectangle([2, 2, 29, 30], fill=STONE2); d.rectangle([4, 4, 27, 30], fill=STONE); d.rectangle([2, 2, 29, 5], fill=STONE3)
+    d.rectangle([8, 12, 23, 30], fill=INK)
+    d.polygon([(16, 14), (11, 28), (21, 28)], fill=ORANGE); d.polygon([(16, 19), (13, 28), (19, 28)], fill=YELLOW)
+    return im
+
+
+def t_stove():
+    im, d = tile()
+    d.rectangle([4, 6, 27, 30], fill=INK); d.rectangle([5, 7, 26, 29], fill=STONE2)
+    d.rectangle([4, 4, 27, 8], fill=INK); d.rectangle([6, 2, 25, 4], fill=STONE2)
+    d.rectangle([8, 16, 23, 27], fill=INK); d.rectangle([10, 18, 21, 25], fill=ORANGE); d.rectangle([14, 10, 17, 11], fill=YELLOW)
+    d.rectangle([13, 0, 18, 2], fill=INK)
+    return im
+
+
+def t_counter():
+    im, d = tile()
+    d.rectangle([0, 8, 31, 12], fill=CREAM); d.rectangle([0, 12, 31, 30], fill=WOOD2)
+    d.rectangle([2, 14, 14, 28], fill=WOOD); d.rectangle([17, 14, 29, 28], fill=WOOD)
+    d.rectangle([13, 18, 13, 22], fill=YELLOW); d.rectangle([18, 18, 18, 22], fill=YELLOW)
+    return im
+
+
+def t_cabinet():
+    im, d = tile()
+    d.rectangle([3, 3, 28, 30], fill=WOOD2); d.rectangle([5, 5, 26, 16], fill=WATER); d.line([(15, 5), (15, 16)], fill=WOOD2)
+    d.rectangle([5, 18, 26, 28], fill=WOOD); d.line([(15, 18), (15, 28)], fill=WOOD3); d.rectangle([13, 22, 13, 24], fill=YELLOW)
+    d.rectangle([7, 7, 10, 9], fill=FOAM)
+    return im
+
+
+def t_plant_big():
+    im, d = tile()
+    d.rectangle([9, 21, 22, 30], fill=DIRT2); d.rectangle([8, 19, 23, 22], fill=DIRT)
+    for ang in (-11, -6, 0, 6, 11): d.line([(16, 20), (16 + ang, 5 + abs(ang) // 2)], fill=LEAF, width=3)
+    d.ellipse([12, 4, 20, 12], fill=LEAF3)
+    return im
+
+
+def t_painting():
+    im, d = tile()
+    d.rectangle([3, 4, 28, 24], fill=WOOD3); d.rectangle([5, 6, 26, 22], fill=WATER)
+    d.rectangle([5, 15, 26, 22], fill=LEAF); d.polygon([(5, 22), (13, 10), (21, 22)], fill=STONE); d.ellipse([19, 8, 24, 13], fill=YELLOW)
+    return im
+
+
+def t_clock():
+    im, d = tile()
+    d.ellipse([7, 5, 24, 22], fill=WOOD2); d.ellipse([9, 7, 22, 20], fill=WHITE)
+    d.line([(15, 13), (15, 9)], fill=INK); d.line([(15, 13), (19, 15)], fill=INK); d.rectangle([13, 23, 17, 28], fill=YELLOW)
+    return im
+
+
+def t_curtains():
+    """Window with curtains. Opaque like the window tile, so it goes on `decoration` over a wall."""
+    im, d = tile(WALL)
+    d.rectangle([4, 4, 27, 27], fill=WOOD2); d.rectangle([6, 6, 25, 25], fill=WATER)
+    d.rectangle([4, 2, 27, 4], fill=WOOD3)
+    for x0, x1 in ((6, 12), (19, 25)):
+        d.rectangle([x0, 5, x1, 26], fill=RED)
+        for x in range(x0 + 1, x1, 2): d.line([(x, 6), (x, 25)], fill=AWN_R2)
+    return im
+
+
+def t_side_table():
+    im, d = tile()
+    d.rectangle([9, 14, 22, 17], fill=WOOD); d.rectangle([11, 17, 13, 29], fill=WOOD2); d.rectangle([18, 17, 20, 29], fill=WOOD2)
+    d.rectangle([15, 8, 16, 13], fill=WHITE); d.point((15, 7), fill=YELLOW); d.point((16, 6), fill=ORANGE)
+    return im
+
+
+def t_bathtub():
+    im, d = tile()
+    d.rectangle([1, 10, 30, 28], fill=WHITE); d.rectangle([3, 12, 28, 24], fill=WATER); d.rectangle([3, 12, 28, 14], fill=FOAM)
+    d.rectangle([1, 10, 30, 11], fill=STONE3); d.rectangle([3, 28, 6, 30], fill=STONE2); d.rectangle([25, 28, 28, 30], fill=STONE2)
+    d.rectangle([26, 5, 27, 10], fill=YELLOW)
+    return im
+
+
+def t_armchair():
+    im, d = tile()
+    d.rectangle([5, 4, 26, 14], fill=CARPET_B2); d.rectangle([3, 12, 28, 26], fill=CARPET_B)
+    d.rectangle([3, 12, 7, 26], fill=CARPET_B2); d.rectangle([24, 12, 28, 26], fill=CARPET_B2)
+    d.rectangle([8, 16, 23, 24], fill=rgb("#6f92d8")); d.rectangle([5, 26, 8, 30], fill=WOOD2); d.rectangle([23, 26, 26, 30], fill=WOOD2)
+    return im
+
+
+def t_mirror():
+    im, d = tile()
+    d.rectangle([7, 2, 24, 30], fill=WOOD2); d.rectangle([9, 4, 22, 28], fill=FOAM)
+    d.line([(11, 9), (14, 6)], fill=WHITE); d.line([(11, 14), (17, 7)], fill=WHITE); d.rectangle([9, 24, 22, 28], fill=WATER)
+    return im
+
+
+def house_tiles():
+    """House interiors, ids 91-117: wall styles, floors and furniture."""
+    s = lambda n: seeded(200 + n)
+    return [
+        ("house_wall_wood", t_house_wall("wood", s(0))), ("house_wall_brick", t_house_wall("brick", s(1))),
+        ("house_wall_plaster", t_house_wall("plaster", s(2))), ("house_wall_log", t_house_wall("log", s(3))),
+        ("wall_trim", t_wall_trim()),
+        ("floor_plank_dark", t_floor_plank_dark(s(4))), ("floor_carpet_blue", t_carpet(CARPET_B, CARPET_B2)),
+        ("floor_carpet_green", t_carpet(CARPET_G, CARPET_G2)), ("floor_checker", t_floor_checker()),
+        ("floor_flagstone", t_flagstone(s(5))), ("floor_herringbone", t_herringbone()),
+        ("wardrobe", t_wardrobe()), ("dresser", t_dresser()), ("stool", t_stool()), ("bench", t_bench()),
+        ("fireplace", t_fireplace()), ("stove", t_stove()), ("counter", t_counter()), ("cabinet", t_cabinet()),
+        ("plant_big", t_plant_big()), ("painting", t_painting()), ("wall_clock", t_clock()),
+        ("curtains", t_curtains()), ("side_table_candle", t_side_table()), ("bathtub", t_bathtub()),
+        ("armchair", t_armchair()), ("mirror", t_mirror()),
+    ]
+
+
 def build_tiles():
     r = random.Random(11)
     tiles = [
@@ -670,6 +894,7 @@ def build_tiles():
     # seeded RNG (see seeded()), so the noise of earlier tiles never changes.
     tiles += city_tiles()
     tiles += wilderness_tiles()
+    tiles += house_tiles()
     return tiles
 
 

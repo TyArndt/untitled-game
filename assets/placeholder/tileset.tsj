@@ -5,13 +5,13 @@
  "name": "placeholder",
  "image": "tileset.png",
  "imagewidth": 272,
- "imageheight": 408,
+ "imageheight": 510,
  "tilewidth": 32,
  "tileheight": 32,
  "margin": 1,
  "spacing": 2,
  "columns": 8,
- "tilecount": 91,
+ "tilecount": 118,
  "tiles": [
   {
    "id": 0,
@@ -376,6 +376,114 @@
   {
    "id": 90,
    "type": "pond_edge_e"
+  },
+  {
+   "id": 91,
+   "type": "house_wall_wood"
+  },
+  {
+   "id": 92,
+   "type": "house_wall_brick"
+  },
+  {
+   "id": 93,
+   "type": "house_wall_plaster"
+  },
+  {
+   "id": 94,
+   "type": "house_wall_log"
+  },
+  {
+   "id": 95,
+   "type": "wall_trim"
+  },
+  {
+   "id": 96,
+   "type": "floor_plank_dark"
+  },
+  {
+   "id": 97,
+   "type": "floor_carpet_blue"
+  },
+  {
+   "id": 98,
+   "type": "floor_carpet_green"
+  },
+  {
+   "id": 99,
+   "type": "floor_checker"
+  },
+  {
+   "id": 100,
+   "type": "floor_flagstone"
+  },
+  {
+   "id": 101,
+   "type": "floor_herringbone"
+  },
+  {
+   "id": 102,
+   "type": "wardrobe"
+  },
+  {
+   "id": 103,
+   "type": "dresser"
+  },
+  {
+   "id": 104,
+   "type": "stool"
+  },
+  {
+   "id": 105,
+   "type": "bench"
+  },
+  {
+   "id": 106,
+   "type": "fireplace"
+  },
+  {
+   "id": 107,
+   "type": "stove"
+  },
+  {
+   "id": 108,
+   "type": "counter"
+  },
+  {
+   "id": 109,
+   "type": "cabinet"
+  },
+  {
+   "id": 110,
+   "type": "plant_big"
+  },
+  {
+   "id": 111,
+   "type": "painting"
+  },
+  {
+   "id": 112,
+   "type": "wall_clock"
+  },
+  {
+   "id": 113,
+   "type": "curtains"
+  },
+  {
+   "id": 114,
+   "type": "side_table_candle"
+  },
+  {
+   "id": 115,
+   "type": "bathtub"
+  },
+  {
+   "id": 116,
+   "type": "armchair"
+  },
+  {
+   "id": 117,
+   "type": "mirror"
   }
  ]
 }
