@@ -3,4 +3,4 @@
 **/coverage
 .git
 .env
-*.log
+*.log.pnpm-store
