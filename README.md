@@ -65,4 +65,18 @@ docker compose down      # keeps data
 docker compose down -v   # deletes database and node_modules volumes
 ```
 
+## Production stack
+
+`docker-compose.prod.yml` runs the game the way a server would: Caddy with HTTPS in front, the game server and Postgres on a private network, and a nightly backup. Steps for a real VPS are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+Try it on your PC (local certificate, so the browser warns once). Run these in the folder that holds `docker-compose.prod.yml`, with a `.env` as in DEPLOY.md section 13:
+
+```
+docker compose -p mateprod -f docker-compose.prod.yml up -d --build   # then open https://localhost:8443
+docker compose -p mateprod -f docker-compose.prod.yml down            # stop it, keeps data
+docker compose -p mateprod -f docker-compose.prod.yml down -v         # stop it and delete the test data
+```
+
+Use the same `-p mateprod` on every command, and run `down` from the same folder you started it in. This is separate from the dev stack above.
+
 CI runs lint, build and tests on every pull request.

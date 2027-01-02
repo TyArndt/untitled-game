@@ -1,0 +1,148 @@
+# Production stack for one VPS. Copy .env.prod.example to .env, fill it in, then:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Only Caddy publishes ports (80 and 443). The game server and Postgres live on a private network
+# with no route to the internet. Every container is read-only, non-root where the image allows,
+# and has no Linux capabilities it does not need. Steps and recovery: docs/DEPLOY.md.
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '5'
+
+services:
+  postgres:
+    <<: *hardened
+    image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-game}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-game}
+    # The image starts as root to fix file ownership, then drops to the postgres user.
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - FOWNER
+      - DAC_OVERRIDE
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  server:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: server
+    image: untitled-game-server:prod
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-game}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-game}
+      ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN in .env}
+      # Caddy is the only thing that talks to the server, and it sets X-Forwarded-For.
+      TRUST_PROXY: 'true'
+      MAP_PATH: /app/assets/placeholder/sample_map.tmj
+      TICK_RATE: ${TICK_RATE:-5}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
+      SAVE_INTERVAL_MS: ${SAVE_INTERVAL_MS:-15000}
+    expose:
+      - '3000'
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: web
+    image: untitled-game-web:prod
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    # Low ports need this one capability. Nothing else.
+    cap_add:
+      - NET_BIND_SERVICE
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    tmpfs:
+      - /tmp
+    networks: [edge, backend]
+    depends_on:
+      server:
+        condition: service_healthy
+
+  backup:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: backup
+    image: untitled-game-backup:prod
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-game}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-game}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-03}
+    volumes:
+      - backups:/backups
+    tmpfs:
+      - /tmp
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Healthy while the newest dump is under 26 hours old.
+      test: ['CMD-SHELL', "find /backups -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 1h
+      timeout: 10s
+      retries: 1
+      start_period: 5m
+
+networks:
+  # Public side: only Caddy is here.
+  edge: {}
+  # Private side: no route to the internet, and nothing on it is published.
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  backups:

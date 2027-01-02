@@ -242,6 +242,14 @@ ame and hair. Other players are known by a short per-connection number (id), nev
   - **Login at home or at the last location (section 9)** waits for housing (Task 17). Until then a player always logs in where they logged out.
   - **Clothing colour** is part of the look (welcome and delta spawn carry it), drawn with the tint layer from the art task.
 
+- Deployment preparation (2027-01-01, Task 7, host not chosen yet). Steps in `docs/DEPLOY.md`.
+  - **Stack:** `docker-compose.prod.yml` with four containers: Caddy, the game server, Postgres and a backup job. Caddy is the only public entry (ports 80 and 443) and handles HTTPS by itself for the domain in `.env`. `/ws` (served as wss) and `/api` go through Caddy to the server. The server and Postgres sit on a private Docker network with no internet route and no published port.
+  - **Images:** one multi-stage `Dockerfile.prod`. The client is built to static files and served by Caddy. The server image holds only production dependencies and the built code. Server, Caddy and backup run as non-root users. Every container has a read-only file system, drops all Linux capabilities (adding back only what it needs), and uses `no-new-privileges`. No bind mounts. Base images are pinned by digest.
+  - **Secrets:** only in `.env` on the server (mode 600, not in git). `.env.prod.example` has placeholders. `PUBLIC_ORIGIN` is the only origin allowed to open the socket. `TRUST_PROXY=true` so rate limits see the real client IP.
+  - **Backups:** `pg_dump` (custom format) at start and nightly at 03:00 UTC, kept 14 days in a Docker volume, with a health check on the newest file. `restore-test.sh` restores the newest dump into a scratch database and checks it. Copying backups off the server is still open.
+  - **Host:** not chosen. The docs name no provider. Hosting stays at the GDD 14 plan: one VPS, about 2 vCPU and 4 GB.
+  - **Left for the real server:** DNS and the real certificate, the firewall, off-server backups, monitoring, a content security policy, a limited database user for the game, a container image scan in CI, and a load test on the real machine.
+
 ## 17. Roadmap
 Tasks are implemented in this order.
 

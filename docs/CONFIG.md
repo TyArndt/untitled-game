@@ -49,6 +49,25 @@ In `.env.example` the game server lines after `TICK_RATE` are commented out. The
 
 The server does not use the database yet.
 
+## Production (`docker-compose.prod.yml`)
+
+Read from `.env` (copy `.env.prod.example`). Steps: [`DEPLOY.md`](DEPLOY.md). Compose stops with a message when a required value is missing.
+
+| Variable            | Default       | Meaning                                                                                              |
+| ------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| `DOMAIN`            | (required)    | Public name. Caddy gets the HTTPS certificate for it. `localhost` gives a local test certificate.     |
+| `PUBLIC_ORIGIN`     | (required)    | `https://` plus the name, no slash. Becomes the server's `ALLOWED_ORIGINS`.                          |
+| `HTTP_PORT`         | 80            | Host port for HTTP (redirects to HTTPS). Keep 80 on a real server.                                    |
+| `HTTPS_PORT`        | 443           | Host port for HTTPS. Keep 443 on a real server.                                                       |
+| `POSTGRES_USER`     | `game`        | Database user.                                                                                        |
+| `POSTGRES_PASSWORD` | (required)    | Database password. Letters and digits only (it goes into a URL). `openssl rand -hex 24`.              |
+| `POSTGRES_DB`       | `game`        | Database name.                                                                                        |
+| `TICK_RATE`, `SESSION_TTL_DAYS`, `SAVE_INTERVAL_MS` | see above | Passed to the server. |
+| `BACKUP_KEEP_DAYS`  | 14            | Days of nightly dumps kept.                                                                           |
+| `BACKUP_HOUR_UTC`   | 03            | Hour (UTC) of the nightly dump.                                                                       |
+
+The compose file also sets `PORT=3000`, `TRUST_PROXY=true` (Caddy sets `X-Forwarded-For`) and `MAP_PATH` for the server. No port of the server or the database is published.
+
 ## File watching
 
 | Variable            | Default | Meaning                                                                                                                                                                                         |
