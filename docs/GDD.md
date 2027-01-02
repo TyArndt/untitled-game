@@ -232,6 +232,16 @@ ame and hair. Other players are known by a short per-connection number (id), nev
   - **Delivery:** chat is delivered when it arrives, not on the tick. Nothing is stored: there is no history for players who join later.
   - **Client:** a chat log and input box (bottom right on desktop, top on touch screens so it clears the arrow pad). Enter opens the box and sends, Escape closes it, and movement keys are ignored while typing. `/z text` is zone chat, `/w name text` is a whisper, and anything else is local. Lines are added as text, never as HTML.
 
+- Accounts, characters and persistence (2027-01-01, Task 6). Details in `docs/ACCOUNTS.md`.
+  - **Accounts:** username, password (argon2id) and email (kept for a later reset; no email is sent yet). A 13+ checkbox at sign-up. No real names. No guests any more.
+  - **Auth:** `POST /api/register` and `POST /api/login` on the game server return an opaque token (32 random bytes, stored as a SHA-256, 7 days by default). The client sends it in the first WebSocket message, never in the URL. Logout deletes it. Register and login are rate limited per IP and per username. A second login on the same character closes the first connection.
+  - **Character:** one per account, made at the first login: unique name (ignoring case), hair colour and clothing colour from fixed palettes, then position, facing and zone id (one zone, `start`, until Task 8). The character name replaces `Guest-NNNN`.
+  - **Persistence:** position and facing are saved in one batch every 15 s (`SAVE_INTERVAL_MS`, only for players that changed), on disconnect and on shutdown. A reconnect resumes at the saved tile. If the saved tile is now blocked, the player starts at the spawn tile.
+  - **For Task 10:** `withTransaction` and `runOnce` (an idempotency-key table) exist in `packages/server/src/db.ts`. Nothing uses them yet.
+  - **Database:** `pg` with plain SQL migrations in `packages/server/migrations`, applied at server start and by `pnpm migrate`. Tests use a separate `game_test` database in the same Postgres.
+  - **Login at home or at the last location (section 9)** waits for housing (Task 17). Until then a player always logs in where they logged out.
+  - **Clothing colour** is part of the look (welcome and delta spawn carry it), drawn with the tint layer from the art task.
+
 ## 17. Roadmap
 Tasks are implemented in this order.
 

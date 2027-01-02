@@ -1,12 +1,28 @@
 import { parseServerMessage, type ClientMessage, type ServerMessage } from '@game/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { createApp, type App } from './app.js';
+import { createApp, CLOSE_UNAUTHORIZED, type App } from './app.js';
+import type { Authenticate } from './auth.js';
 import { loadConfig } from './config.js';
 import { loadCollisionGrid } from './map.js';
 import { World } from './world.js';
 
 const ORIGIN = 'http://localhost:5173';
+const GOOD_TOKEN = 'a'.repeat(64);
+const BAD_TOKEN = 'b'.repeat(64);
+let guests = 0;
+/** Stands in for the database: every good token is a new guest-like identity. */
+const testAuth: Authenticate = async (token) =>
+  token === GOOD_TOKEN
+    ? {
+        playerId: `p-${++guests}`,
+        profile: {
+          name: `Guest-${String(guests).padStart(4, '0')}`,
+          hair: 0x7e542b,
+          clothing: 0x4f9fe8,
+        },
+      }
+    : null;
 let app: App;
 let port: number;
 
@@ -26,6 +42,7 @@ beforeEach(async () => {
       chunkSize: config.chunkSize,
       maxVisible: config.maxVisiblePlayers,
     }),
+    { authenticate: testAuth },
   );
   port = await app.start();
 });
@@ -33,8 +50,13 @@ beforeEach(async () => {
 afterEach(() => app.stop());
 
 /** A real WebSocket client that keeps every valid server message it receives. */
-function connect(origin: string | undefined = ORIGIN, autoPong = true) {
+function connect(
+  origin: string | undefined = ORIGIN,
+  autoPong = true,
+  token: string | null = GOOD_TOKEN,
+) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { origin, autoPong });
+  if (token) ws.on('open', () => ws.send(JSON.stringify({ type: 'auth', token })));
   const messages: ServerMessage[] = [];
   const waiters: Array<() => void> = [];
   ws.on('message', (data) => {
@@ -128,6 +150,15 @@ describe('WebSocket server', () => {
     await c.until((m) => m.type === 'state' && m.moved);
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
     c.ws.close();
+  });
+
+  it('closes a connection whose token is unknown, or whose first message is not auth', async () => {
+    const bad = connect(ORIGIN, true, BAD_TOKEN);
+    expect(await bad.closed).toBe(CLOSE_UNAUTHORIZED);
+    const noAuth = connect(ORIGIN, true, null);
+    noAuth.ws.on('open', () => noAuth.send({ type: 'hold', dir: 'down' }));
+    expect(await noAuth.closed).toBe(CLOSE_UNAUTHORIZED);
+    expect(app.world.size).toBe(0);
   });
 
   it('closes a connection that sends an oversized message', async () => {

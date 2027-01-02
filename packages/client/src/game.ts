@@ -21,7 +21,12 @@ const STATUS_TEXT: Record<Status, string | null> = {
   offline: 'Offline. Reconnecting...',
 };
 
-export async function startGame(host: HTMLElement, pad: HTMLElement | null): Promise<void> {
+export async function startGame(
+  host: HTMLElement,
+  pad: HTMLElement | null,
+  token: string,
+  onRejected: (reason: 'unauthorized' | 'replaced') => void,
+): Promise<void> {
   const app = new Application();
   await app.init({
     resizeTo: host,
@@ -62,7 +67,8 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   player.visible = false; // shown once the server has said where the player is
 
   let chat: ChatBox | null = null; // set up below, once `net` exists to send with
-  const net = new Connection(wsUrl(), {
+  const net = new Connection(wsUrl(), token, {
+    onRejected,
     onStatus(status) {
       const text = STATUS_TEXT[status];
       if (statusEl) {
@@ -82,6 +88,7 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
         tickMs = 1000 / msg.tickRate;
         me.reset({ x: msg.x, y: msg.y }, msg.facing);
         player.setHair(msg.hair);
+        player.setClothing(msg.clothing);
         player.setName(msg.name);
         remotes.clear();
         path = [];

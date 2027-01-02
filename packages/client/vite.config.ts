@@ -14,7 +14,10 @@ export default defineConfig({
       usePolling: process.env.WATCH_POLLING !== 'false',
       interval: Number(process.env.WATCH_INTERVAL_MS) || 300,
     },
-    // The browser talks to one origin. /ws goes to the game server (the server service in Docker).
-    proxy: { '/ws': { target: process.env.SERVER_URL ?? 'http://server:3000', ws: true } },
+    // The browser talks to one origin. /ws and /api go to the game server (the server service in Docker).
+    proxy: {
+      '/ws': { target: process.env.SERVER_URL ?? 'http://server:3000', ws: true },
+      '/api': { target: process.env.SERVER_URL ?? 'http://server:3000' },
+    },
   },
 });

@@ -12,6 +12,9 @@ const tileCoord = z.number().int().min(0).max(MAX_TILE_COORD);
 const point = z.strictObject({ x: tileCoord, y: tileCoord });
 const displayName = z.string().min(1).max(MAX_NAME_LENGTH);
 const hairColor = z.number().int().min(0).max(0xffffff);
+const clothingColor = hairColor;
+/** Opaque session token from /api/login or /api/register (32 random bytes, hex). */
+export const sessionToken = z.string().regex(/^[0-9a-f]{64}$/);
 /** Short id the server gives a player for one connection. Never reused, and not the account id. */
 const entityId = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
@@ -28,6 +31,7 @@ export const playerSpawnSchema = z.strictObject({
   id: entityId,
   name: displayName,
   hair: hairColor,
+  clothing: clothingColor,
   x: tileCoord,
   y: tileCoord,
   facing: direction,
@@ -50,6 +54,8 @@ export type PlayerMove = z.infer<typeof playerMoveSchema>;
  * `hold`. The client sends it only after `holdDelayMs` (see `welcome`), so a tap never holds.
  */
 export const clientMessageSchema = z.discriminatedUnion('type', [
+  /** Must be the first message on a connection. The token never goes in the URL. */
+  z.strictObject({ type: z.literal('auth'), token: sessionToken }),
   z.strictObject({ type: z.literal('step'), dir: direction }),
   z.strictObject({ type: z.literal('hold'), dir: direction.nullable() }),
   z.strictObject({ type: z.literal('moveTo'), x: tileCoord, y: tileCoord }),
@@ -70,6 +76,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     holdDelayMs: z.number().int().min(0).max(5000),
     name: displayName,
     hair: hairColor,
+    clothing: clothingColor,
     x: tileCoord,
     y: tileCoord,
     facing: direction,

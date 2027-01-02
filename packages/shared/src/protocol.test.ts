@@ -29,6 +29,14 @@ describe('client messages', () => {
     expect(ok(msg)).toBeNull();
   });
 
+  it('accepts auth with a 64-hex token only', () => {
+    const auth = { type: 'auth', token: 'ab'.repeat(32) };
+    expect(ok(auth)).toEqual(auth);
+    expect(ok({ type: 'auth', token: 'short' })).toBeNull();
+    expect(ok({ type: 'auth', token: 'AB'.repeat(32) })).toBeNull();
+    expect(ok({ type: 'auth' })).toBeNull();
+  });
+
   it('accepts chat and whisper', () => {
     const chat = { type: 'chat', channel: 'zone', text: 'hi' };
     const whisper = { type: 'whisper', to: 'Guest-0001', text: 'hi' };
@@ -76,6 +84,7 @@ describe('server messages', () => {
       holdDelayMs: 250,
       name: 'Guest-1234',
       hair: 0xd9a441,
+      clothing: 0x4f9fe8,
       x: 1,
       y: 1,
       facing: 'down',
@@ -97,7 +106,9 @@ describe('delta message', () => {
   const delta = {
     type: 'delta',
     tick: 9,
-    spawn: [{ id: 2, name: 'Guest-0002', hair: 0x7e542b, x: 3, y: 4, facing: 'up' }],
+    spawn: [
+      { id: 2, name: 'Guest-0002', hair: 0x7e542b, clothing: 0x4f9fe8, x: 3, y: 4, facing: 'up' },
+    ],
     move: [{ id: 3, x: 5, y: 6, facing: 'left' }],
     despawn: [4],
   };
@@ -114,6 +125,7 @@ describe('delta message', () => {
     ['too many despawns', { despawn: Array(MAX_VISIBLE_PLAYERS + 1).fill(4) }],
     ['long name', { spawn: [{ ...delta.spawn[0], name: 'x'.repeat(MAX_NAME_LENGTH + 1) }] }],
     ['empty name', { spawn: [{ ...delta.spawn[0], name: '' }] }],
+    ['clothing out of range', { spawn: [{ ...delta.spawn[0], clothing: 0x1000000 }] }],
     ['hair out of range', { spawn: [{ ...delta.spawn[0], hair: 0x1000000 }] }],
     ['extra field', { move: [{ ...delta.move[0], hp: 5 }] }],
     ['negative id', { despawn: [-1] }],
