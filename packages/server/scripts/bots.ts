@@ -6,6 +6,7 @@
  * load. Tick time is measured around world.tick() only, so bot work does not inflate it.
  */
 import { DIRECTIONS, parseServerMessage, type Direction } from '@game/shared';
+import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -21,7 +22,14 @@ const world = new World(await loadCollisionGrid(), config.tickRate, config.holdD
   chunkSize: config.chunkSize,
   maxVisible: config.maxVisiblePlayers,
 });
-const app = createApp(config, world);
+// No database: every bot token is accepted and becomes a fresh player.
+let n = 0;
+const app = createApp(config, world, {
+  authenticate: async () => ({
+    playerId: randomUUID(),
+    profile: { name: `Bot-${++n}`, hair: 0xd9a441, clothing: 0x4f9fe8 },
+  }),
+});
 const port = await app.start();
 
 let bytes = 0;
@@ -46,6 +54,7 @@ for (let i = 0; i < botCount; i++) {
     maxSeen = Math.max(maxSeen, seen.size);
   });
   ws.on('open', () => {
+    ws.send(JSON.stringify({ type: 'auth', token: '0'.repeat(64) }));
     // Wander: hold a random direction for 1 to 4 seconds, or stand still now and then.
     const wander = (): void => {
       if (ws.readyState !== ws.OPEN) return;

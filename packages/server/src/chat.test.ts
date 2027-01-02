@@ -37,7 +37,7 @@ function setup(localRadius = 3) {
   );
   const join = (id: string, name = id) => {
     const got: ServerMessage[] = [];
-    const player = world.add(id, { name, hair: 0 }, (m) => got.push(m));
+    const player = world.add(id, { name, hair: 0, clothing: 0x4f9fe8 }, (m) => got.push(m));
     return {
       player,
       chat: () => got.filter((m): m is Chat => m.type === 'chat' || m.type === 'chatError'),

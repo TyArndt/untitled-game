@@ -23,10 +23,10 @@ The full design is in `docs/GDD.md`. Read it before starting work, and update it
 - Git: `main` is protected. Work on a feature branch, open a PR, and merge only after the `sast` and `sca` checks pass.
 
 ## Status
-- Done: the GDD (`docs/GDD.md`) and this file. Task 1 (monorepo scaffold, tooling, Docker dev environment; see `README.md`), Task 2 (rendering, offline movement, input) and Task 3 (server-authoritative movement over a WebSocket: zod protocol in shared, Origin check, size cap, rate limit, heartbeat, reconnect; see GDD section 16) and Task 4 (see other players: chunk interest management, per-tick delta messages, guest names and hair; players may share a tile).
+- Done: the GDD (`docs/GDD.md`) and this file. Task 1 (monorepo scaffold, tooling, Docker dev environment; see `README.md`), Task 2 (rendering, offline movement, input) and Task 3 (server-authoritative movement over a WebSocket: zod protocol in shared, Origin check, size cap, rate limit, heartbeat, reconnect; see GDD section 16) and Task 4 (see other players: chunk interest management, per-tick delta messages; players may share a tile) and Task 5 (chat) and Task 6 (accounts with username and password, one character per account saved in PostgreSQL, login token sent in the first WebSocket message, position saved every 15 s and on disconnect; see `docs/ACCOUNTS.md`).
 - Dev environment: only Git and Docker Desktop are needed. Node 26, pnpm 10 and PostgreSQL run in containers. Local Node is optional (editor only).
 - Everything runs in Docker containers (Node 26, server, client, PostgreSQL) via `docker compose up`. Docker Desktop 29.10.2 and Compose 5.8.1 are installed (WSL2). `docker` is not on PATH in some shells; use `C:\Users\tyarn\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe`.
-- Next: Task 5 (chat).
+- Next: Task 7 (deployment and first playtest) and Task 8 (zones).
 - Open items: auction opening bid, consignment global versus per town, chest counts, more monsters, bosses, events, items, and audio.
 
 ## Hosting notes

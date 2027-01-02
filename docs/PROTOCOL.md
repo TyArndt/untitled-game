@@ -12,24 +12,26 @@ The client sends **intents** (what the player wants). It never sends a position.
 | Format       | One JSON object per text frame. Binary frames are dropped.                                                                                                    |
 | `Origin`     | Required, and must be listed in `ALLOWED_ORIGINS`. Otherwise HTTP 403.                                                                                        |
 | Wrong path   | HTTP 404.                                                                                                                                                     |
-| Auth         | `authenticate` hook. Today every connection is an anonymous guest. A refusal is HTTP 401.                                                                     |
+| Auth         | The first message must be `auth` with the login token (never in the URL). No guests. A bad or missing token closes the connection with code 4401.              |
 | Size cap     | `MAX_MESSAGE_BYTES` (default 1024). A bigger message closes the connection.                                                                                   |
 | Rate limit   | `RATE_LIMIT_PER_SEC` (20) per second, burst `RATE_LIMIT_BURST` (40), for each connection. Extra messages are dropped.                                         |
 | Bad messages | Dropped. After 200 dropped messages (invalid, binary or over the rate limit) the server closes with code 1008.                                                |
 | Slow client  | More than `MAX_BUFFERED_BYTES` (65536) waiting to send: the server closes with code 1013.                                                                     |
 | Heartbeat    | The server sends a WebSocket ping every `HEARTBEAT_MS` (15000). A connection silent since the last ping is closed. Browsers answer with a pong by themselves. |
 
-Order: after the upgrade the server sends `welcome` first. Then it sends `state` messages about you and `delta` messages about the other players. The client shows _online_ after `welcome`. On a lost connection the client reconnects (500 ms doubling to 10 s, with jitter) and gets a new `welcome`. It is a new guest each time.
+Order: after the upgrade the client sends `auth` within `AUTH_TIMEOUT_MS` (5000), or the server closes with 4401. Anything else as the first message also closes with 4401. A second login on the same character closes the first connection with code 4409. After a good `auth` the server sends `welcome` first. Then it sends `state` messages about you and `delta` messages about the other players. The client shows _online_ after `welcome`. On a lost connection the client reconnects (500 ms doubling to 10 s, with jitter) and gets a new `welcome`. The character resumes at its last saved tile.
 
 Every message is a strict object: an unknown field makes the message invalid. Limits, used below:
 
 - `tile`: integer from 0 to 4095 (`MAX_TILE_COORD`). The server also checks the real map size.
 - `dir`: one of `down`, `left`, `right`, `up`.
 - `name`: string of 1 to 24 characters (`MAX_NAME_LENGTH`).
-- `hair`: integer from 0 to 16777215 (0xffffff), an RGB color.
+- `hair`, `clothing`: integer from 0 to 16777215 (0xffffff), an RGB color. A new character may only use the colours in `HAIR_PALETTE` and `CLOTHING_PALETTE`.
 - `eid`: integer from 0 up. A short id the server gives a player for one connection. Never reused while the server runs, and not the account id.
 
 ## Client to server
+
+First message on every connection: `auth` with `token` (64 lowercase hex characters, from `POST /api/login` or `/api/register`). Accounts and the HTTP endpoints are in [`docs/ACCOUNTS.md`](ACCOUNTS.md).
 
 | `type`   | Fields                      | Meaning                                                                                                                                                                       |
 | -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,9 +54,10 @@ Sent once, right after the connection opens.
 | `playerId`    | string  | 1 to 64 characters                                               |
 | `tickRate`    | number  | 1 to 20. Ticks per second.                                       |
 | `holdDelayMs` | integer | 0 to 5000. How long a key must stay down to count as a hold.     |
-| `name`        | string  | Your display name. Guests get `Guest-NNNN` (random, not unique). |
-| `hair`        | integer | Your hair color. Guests get one of the 10 in `HAIR_PALETTE`.     |
-| `x`, `y`      | tile    | Start tile.                                                      |
+| `name`        | string  | Your character name (unique). |
+| `hair`        | integer | Your hair color.                                                 |
+| `clothing`    | integer | Your clothing color.                                             |
+| `x`, `y`      | tile    | Last saved tile (the spawn tile if that is now blocked).                                                      |
 | `facing`      | `dir`   | `down` at the start.                                             |
 
 ### `state`
@@ -77,7 +80,7 @@ What changed among the **other** players this client can see, for one tick. Sent
 | Field     | Type            | Limit                                                                                                                                  |
 | --------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `tick`    | integer         | 0 or more. Server tick count.                                                                                                          |
-| `spawn`   | array of player | At most 256 (`MAX_VISIBLE_PLAYERS` in shared). Players that came into view. Each has `id` (`eid`), `name`, `hair`, `x`, `y`, `facing`. |
+| `spawn`   | array of player | At most 256 (`MAX_VISIBLE_PLAYERS` in shared). Players that came into view. Each has `id` (`eid`), `name`, `hair`, `clothing`, `x`, `y`, `facing`. |
 | `move`    | array of move   | At most 256. Visible players that changed tile or facing. Each has `id`, `x`, `y`, `facing`.                                           |
 | `despawn` | array of `eid`  | At most 256. Players that left view, or left the game.                                                                                 |
 

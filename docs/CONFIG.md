@@ -24,6 +24,14 @@ Read by `loadConfig()` in `packages/server/src/config.ts`. A value out of range 
 | `CHAT_RATE_PER_SEC` | 1 | number 0.1 to 20 | Chat and whisper messages each player may send per second. |
 | `CHAT_BURST` | 5 | integer 1 to 50 | Chat bucket size for short bursts. |
 | `MAX_BUFFERED_BYTES`  | 65536                                               | integer 1024 or more | A connection with more bytes than this waiting to send is closed. Not in `.env.example`.                                          |
+| `DATABASE_URL`      | (none) | PostgreSQL URL | Required. The server applies pending migrations at start, then connects. Compose builds it from `POSTGRES_*`. |
+| `SESSION_TTL_DAYS`  | 7 | number 0.01 to 365 | How long a login token lasts. Not in `.env.example`. |
+| `SAVE_INTERVAL_MS`  | 15000 | integer 50 or more | Positions that changed are saved in one batch this often. They are also saved on disconnect and shutdown. |
+| `AUTH_TIMEOUT_MS`   | 5000 | integer 50 to 60000 | A connection that sends no valid `auth` in this time is closed. |
+| `AUTH_IP_PER_MIN`   | 10 | number 1 to 10000 | Register and login attempts per minute for one IP. |
+| `AUTH_USER_PER_MIN` | 5 | number 1 to 10000 | Register and login attempts per minute for one username. |
+| `TRUST_PROXY`       | false | true or false | Read the client IP from the last `X-Forwarded-For` entry. Only behind our own reverse proxy. |
+| `TEST_DATABASE_URL` | `DATABASE_URL` with database `game_test` | PostgreSQL URL | Tests only. The database name must contain `test`. It is dropped and rebuilt on every test run. |
 | `MAP_PATH`            | the sample map, `assets/placeholder/sample_map.tmj` | file path            | Tiled map (`.tmj`) the server loads for collision. Not in `.env.example`. The client always loads the sample map.                 |
 
 In `.env.example` the game server lines after `TICK_RATE` are commented out. They show the defaults.
@@ -53,7 +61,7 @@ The server does not use the database yet.
 | Variable              | Value                                             | Meaning                                                                                               |
 | --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `SERVER_URL`          | `http://server:3000`                              | Client only. Where Vite forwards `/ws`. Outside Compose, the default in `vite.config.ts` is the same. |
-| `DATABASE_URL`        | `postgres://<user>:<password>@postgres:5432/<db>` | Server. Built from the `POSTGRES_*` values. Not read by any code yet.                                 |
+| `DATABASE_URL`        | `postgres://<user>:<password>@postgres:5432/<db>` | Server. Built from the `POSTGRES_*` values. Read by the server.                                 |
 | `CHOKIDAR_USEPOLLING` | from `WATCH_POLLING`                              | Server. Used by `tsx watch`.                                                                          |
 | `CHOKIDAR_INTERVAL`   | from `WATCH_INTERVAL_MS`                          | Server. Used by `tsx watch`.                                                                          |
 

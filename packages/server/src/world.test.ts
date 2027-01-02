@@ -9,7 +9,9 @@ function setup() {
   grid.setBlocked(4, 3);
   const world = new World(grid, 5, 250);
   const sent: ServerMessage[] = [];
-  const player = world.add('p1', { name: 'Guest-0001', hair: 0x7e542b }, (m) => sent.push(m));
+  const player = world.add('p1', { name: 'Guest-0001', hair: 0x7e542b, clothing: 0x4f9fe8 }, (m) =>
+    sent.push(m),
+  );
   const send = (m: ClientMessage): void => world.handle(player, m);
   const last = (): Extract<ServerMessage, { type: 'state' }> => {
     const m = sent.at(-1);
@@ -30,6 +32,7 @@ describe('World', () => {
         holdDelayMs: 250,
         name: 'Guest-0001',
         hair: 0x7e542b,
+        clothing: 0x4f9fe8,
         x: 3,
         y: 3,
         facing: 'down',
@@ -136,7 +139,7 @@ describe('World', () => {
   it('stops updating a player that left', () => {
     const { world } = setup();
     const other: ServerMessage[] = [];
-    world.add('p2', { name: 'Guest-0002', hair: 0 }, (m) => other.push(m));
+    world.add('p2', { name: 'Guest-0002', hair: 0, clothing: 0x4f9fe8 }, (m) => other.push(m));
     world.remove('p2');
     world.tick();
     expect(world.size).toBe(1);
@@ -151,7 +154,11 @@ function strip() {
   const world = new World(new CollisionGrid(40, 5), 5, 250, { chunkSize: 4, maxVisible: 100 });
   const join = (id: string) => {
     const got: ServerMessage[] = [];
-    const player = world.add(id, { name: id.toUpperCase(), hair: 0xabcdef }, (m) => got.push(m));
+    const player = world.add(
+      id,
+      { name: id.toUpperCase(), hair: 0xabcdef, clothing: 0x4f9fe8 },
+      (m) => got.push(m),
+    );
     const deltas = (): Delta[] => got.filter((m): m is Delta => m.type === 'delta');
     return {
       player,
@@ -172,7 +179,17 @@ describe('World interest management', () => {
     expect(a.deltas()).toHaveLength(0); // nothing is said before a tick
     world.tick();
     expect(a.last()).toMatchObject({
-      spawn: [{ id: b.player.eid, name: 'B', hair: 0xabcdef, x: 20, y: 2, facing: 'down' }],
+      spawn: [
+        {
+          id: b.player.eid,
+          name: 'B',
+          hair: 0xabcdef,
+          clothing: 0x4f9fe8,
+          x: 20,
+          y: 2,
+          facing: 'down',
+        },
+      ],
       move: [],
       despawn: [],
     });
@@ -285,7 +302,10 @@ describe('World interest management', () => {
     const world = new World(new CollisionGrid(40, 5), 5, 250, { chunkSize: 16, maxVisible: 2 });
     const all = ['a', 'b', 'c', 'd'].map((id) => {
       const got: ServerMessage[] = [];
-      return { got, player: world.add(id, { name: id, hair: 0 }, (m) => got.push(m)) };
+      return {
+        got,
+        player: world.add(id, { name: id, hair: 0, clothing: 0x4f9fe8 }, (m) => got.push(m)),
+      };
     });
     world.tick();
     for (const { got } of all) {

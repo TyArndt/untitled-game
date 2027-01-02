@@ -21,10 +21,11 @@ import { RateLimiter } from './rate-limit.js';
 /** Taps waiting for a tick. More than this in one tick is button mashing and is dropped. */
 export const MAX_QUEUED_STEPS = 3;
 
-/** How a player looks to others. Guests get random ones (see auth.ts). */
+/** How a player looks to others. Comes from the saved character (see auth.ts). */
 export interface Profile {
   name: string;
   hair: number;
+  clothing: number;
 }
 
 export interface InterestOptions {
@@ -94,8 +95,20 @@ export class World {
     return this.players.size;
   }
 
-  add(id: string, profile: Profile, send: (msg: ServerMessage) => void): Player {
-    const spawn = findSpawn(this.grid);
+  /**
+   * start is the saved position. It is used only when still inside the map and not blocked:
+   * a map change must never leave a player inside a wall.
+   */
+  add(
+    id: string,
+    profile: Profile,
+    send: (msg: ServerMessage) => void,
+    start?: { x: number; y: number; facing: Direction },
+  ): Player {
+    const fallback = findSpawn(this.grid);
+    const ok = start && !this.grid.isBlocked(start.x, start.y);
+    const spawn = ok ? { x: start.x, y: start.y } : fallback;
+    const facing: Direction = ok ? start.facing : 'down';
     const player: Player = {
       id,
       eid: this.nextEid++,
@@ -108,7 +121,7 @@ export class World {
       },
       publicChanged: false,
       known: new Set(),
-      state: { ...spawn, facing: 'down', path: [] },
+      state: { ...spawn, facing, path: [] },
       dest: null,
       held: null,
       steps: [],
@@ -126,11 +139,22 @@ export class World {
       holdDelayMs: this.holdDelayMs,
       name: profile.name,
       hair: profile.hair,
+      clothing: profile.clothing,
       x: spawn.x,
       y: spawn.y,
-      facing: 'down',
+      facing,
     });
     return player;
+  }
+
+  /** Where every player is now, for saving. */
+  positions(): Array<{ id: string; x: number; y: number; facing: Direction }> {
+    return [...this.players.values()].map((p) => ({
+      id: p.id,
+      x: p.x,
+      y: p.y,
+      facing: p.state.facing,
+    }));
   }
 
   /** The next tick tells everyone who could see this player that it is gone. */
@@ -143,6 +167,8 @@ export class World {
   /** Record a validated intent. Nothing moves until the next tick. Chat is delivered at once. */
   handle(player: Player, msg: ClientMessage): void {
     switch (msg.type) {
+      case 'auth':
+        break; // handled by the connection before the player exists
       case 'hold':
         player.held = msg.dir;
         break;
@@ -285,6 +311,7 @@ export class World {
           id: q.eid,
           name: q.profile.name,
           hair: q.profile.hair,
+          clothing: q.profile.clothing,
           x: q.x,
           y: q.y,
           facing: q.state.facing,

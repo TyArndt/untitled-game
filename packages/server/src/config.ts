@@ -40,6 +40,19 @@ const schema = z.object({
   /** Chat messages per second each player may send, with a burst allowance. */
   CHAT_RATE_PER_SEC: z.coerce.number().min(0.1).max(20).default(1),
   CHAT_BURST: z.coerce.number().int().min(1).max(50).default(5),
+  /** PostgreSQL connection string. Required to run the server (not for unit tests). */
+  DATABASE_URL: z.string().optional(),
+  /** How long a login token lasts. */
+  SESSION_TTL_DAYS: z.coerce.number().min(0.01).max(365).default(7),
+  /** Positions are saved this often, and on disconnect and shutdown (GDD 13: 15 s). */
+  SAVE_INTERVAL_MS: z.coerce.number().int().min(50).default(15000),
+  /** A connection must send its token within this long or it is closed. */
+  AUTH_TIMEOUT_MS: z.coerce.number().int().min(50).max(60000).default(5000),
+  /** Register and login attempts per minute, per IP and per username. */
+  AUTH_IP_PER_MIN: z.coerce.number().min(1).max(10000).default(10),
+  AUTH_USER_PER_MIN: z.coerce.number().min(1).max(10000).default(5),
+  /** Read the client IP from X-Forwarded-For. Only true behind our own reverse proxy. */
+  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   /** Tiled map to load. Defaults to the sample map in assets/. */
   MAP_PATH: z.string().optional(),
 });
@@ -57,6 +70,13 @@ export interface ServerConfig {
   chunkSize: number;
   maxVisiblePlayers: number;
   chat: ChatOptions;
+  databaseUrl: string | undefined;
+  sessionTtlMs: number;
+  saveIntervalMs: number;
+  authTimeoutMs: number;
+  authIpPerMin: number;
+  authUserPerMin: number;
+  trustProxy: boolean;
   mapPath: string | undefined;
 }
 
@@ -85,6 +105,13 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       ratePerSec: c.CHAT_RATE_PER_SEC,
       burst: c.CHAT_BURST,
     },
+    databaseUrl: c.DATABASE_URL,
+    sessionTtlMs: c.SESSION_TTL_DAYS * 86_400_000,
+    saveIntervalMs: c.SAVE_INTERVAL_MS,
+    authTimeoutMs: c.AUTH_TIMEOUT_MS,
+    authIpPerMin: c.AUTH_IP_PER_MIN,
+    authUserPerMin: c.AUTH_USER_PER_MIN,
+    trustProxy: c.TRUST_PROXY === 'true',
     mapPath: c.MAP_PATH,
   };
 }

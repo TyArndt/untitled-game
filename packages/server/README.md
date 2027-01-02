@@ -18,7 +18,7 @@ Dependencies: `@game/shared`, `ws`, `zod`. Dev dependency: `tsx`.
 
 1. `index.ts` loads the config, loads the map, creates the `World` and the app, and starts listening. `SIGINT` and `SIGTERM` stop it.
 2. `GET /health` answers `{"status":"ok"}`. Any other HTTP path answers 404.
-3. A WebSocket upgrade on `/ws` must pass, in order: path is `/ws` (else 404), `Origin` header is in `ALLOWED_ORIGINS` (else 403; no `Origin` is refused), `authenticate` accepts (else 401; an error gives 500).
+3. A WebSocket upgrade on `/ws` must pass, in order: path is `/ws` (else 404), `Origin` header is in `ALLOWED_ORIGINS` (else 403; no `Origin` is refused), the upgrade is accepted. The token comes in the first message (`auth`); a bad or missing one closes with code 4401.
 4. Each message must be text, pass the rate limit, and pass `parseClientMessage`. Anything else is dropped. After 200 dropped messages on one connection it closes with code 1008.
 5. A connection is closed with code 1013 when more than `MAX_BUFFERED_BYTES` wait to be sent. A payload over `MAX_MESSAGE_BYTES` closes it (the `ws` limit).
 6. The heartbeat pings every `HEARTBEAT_MS`. A connection that sent nothing since the last ping is terminated.
