@@ -87,6 +87,8 @@ Index 3 (row 0) and 7 (row 1) are empty.
 
 ## Weapons: `weapon_*.png`, `weapons_layout.json`
 
+NPC sprites: `make_npcs.py` writes `npc_shopkeeper.png`, `npc_quest_giver.png`, `npc_trainer.png`, `npc_villager.png` (same 3x4 grid, body and hair in one sheet) and `npc_preview.png`. The map's `npcs` layer places them. See `docs/ART_PIPELINE.md` 3.6.
+
 Made by `make_weapons.py` (reads the palette and player pose from `make_placeholder.py`, changes none of its output). Preview: `weapons_preview.png` (3x, body + hair + weapon, all directions and frames).
 
 - Files: `weapon_dagger.png`, `weapon_sword.png`, `weapon_stick.png`, `weapon_staff.png`.
