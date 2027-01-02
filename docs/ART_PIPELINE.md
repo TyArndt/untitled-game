@@ -43,12 +43,14 @@ Paths are relative to `assets/placeholder/`. "Game" means the client is meant to
 
 `packages/client/src/assets.ts` (`loadWorld()`) is the only art loader. Files are served from the repo's `assets/` folder (`publicDir` in `packages/client/vite.config.ts`), so `ASSET_BASE` is `/placeholder/` and the map is `MAP_FILE` = `sample_map.tmj` (both in `packages/client/src/config.ts`).
 
-1. Fetch `sample_map.tmj`, then the tileset named in it (`tileset.tsj`), then `tileset.png`, `player_body.png`, `player_hair.png` and `weapons_layout.json`, all relative to the map URL.
+1. Fetch `sample_map.tmj`, then the tileset named in it (`tileset.tsj`), then `tileset.png`, `player_body.png`, `player_clothing.png`, `player_hair.png`, `weapons_layout.json` and one `npc_<sprite>.png` for each distinct sprite id in `map.npcs`, all relative to the map URL.
 2. Every texture gets `scaleMode = 'nearest'`.
 3. Tile textures: one per id up to `tilecount`, cut with `tileSourceRect()` from `@game/shared` (same formula as 2.1).
-4. `player_body.png` and `player_hair.png` are cut into 3x4 frames of `map.tileWidth` (32). Rows follow `DIRECTIONS`.
+4. `player_body.png`, `player_clothing.png`, `player_hair.png` and every NPC sheet are cut into 3x4 frames of `map.tileWidth` (32). Rows follow `DIRECTIONS`.
 5. `tilemap.ts` draws each tile layer as a container of sprites. The layer named `overhead` (`OVERHEAD_LAYER`) goes above characters, all others below.
-6. `player.ts` (`PlayerSprite`) keeps one body sprite and one hair sprite, and stacks them in the per-direction `order` from `weapons_layout.json`. It skips `weapon` (nothing is equipped). Hair tint comes from `hair.ts` `hairTint()`: the tint is `colour * 255 / 200` per channel, capped at 255, so the main grey shows the exact colour (rule in 3.4). The default colour is `DEFAULT_HAIR_COLOR` (`0xd9a441`); the server sends the player's hair colour.
+6. `player.ts` (`PlayerSprite`) keeps one body, one clothing and one hair sprite, and stacks them in the per-direction `order` from `weapons_layout.json`. It skips `weapon` (nothing is equipped). Hair and clothing tint come from `hair.ts` `hairTint()`: the tint is `colour * 255 / 200` per channel, capped at 255, so the main grey shows the exact colour (rule in 3.4). The default colour is `DEFAULT_HAIR_COLOR` (`0xd9a441`); the server sends the player's hair colour. The clothing colour is not sent yet: every player uses `DEFAULT_CLOTHING_COLOR` (`0x4f9fe8`, see 3.4).
+7. 
+pcs.ts (ddNpcs()) draws each map.npcs entry as one still sprite (row down, column 1) at its tile, in the same y-sorted characters layer as the players. An entry whose sheet is missing is skipped. See 3.6.
 
 Not loaded by any client code yet: `player_hair_short.png`, `player_hair_ponytail.png` (so the client always draws hair style 0), `sprites.png` (monsters), `weapon_*.png`, `spells.png`. Only `hair` colour is sent over the protocol, not a hair style.
 
@@ -242,7 +244,7 @@ Weapon sizes (tallest frame, pixels): dagger 10, sword 16, stick 20, staff 28. T
 
 ### 3.3 Compositing in PixiJS
 
-Note: the sketch below is a teaching example. The real class is `PlayerSprite` in `packages/client/src/player.ts` (see 1.1); its constructor takes the loaded `World` and a hair colour, not the sheets.
+Note: the sketch below is a teaching example. The real class is `PlayerSprite` in `packages/client/src/player.ts` (see 1.1); its constructor takes the loaded `World`, a hair colour and an optional clothing colour, not the sheets. The sketch leaves out the clothing layer; add it the same way as hair.
 
 One `Container` per character, one `Sprite` per layer. Every sprite uses the same anchor and position; changing pose means changing each sprite's texture to the same `(row, col)`.
 
