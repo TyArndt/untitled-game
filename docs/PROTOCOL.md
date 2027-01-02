@@ -1,0 +1,90 @@
+# WebSocket protocol
+
+Source of truth: `packages/shared/src/protocol.ts` (zod schemas). Both the server and the client parse with these schemas, so a message that does not match is dropped.
+
+The client sends **intents** (what the player wants). It never sends a position. The server decides, moves the player on its tick and sends the result.
+
+## Connection
+
+| Item         | Value                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL          | `/ws` on the client port. Vite proxies it to the server (`SERVER_URL`).                                                                                       |
+| Format       | One JSON object per text frame. Binary frames are dropped.                                                                                                    |
+| `Origin`     | Required, and must be listed in `ALLOWED_ORIGINS`. Otherwise HTTP 403.                                                                                        |
+| Wrong path   | HTTP 404.                                                                                                                                                     |
+| Auth         | `authenticate` hook. Today every connection is an anonymous guest. A refusal is HTTP 401.                                                                     |
+| Size cap     | `MAX_MESSAGE_BYTES` (default 1024). A bigger message closes the connection.                                                                                   |
+| Rate limit   | `RATE_LIMIT_PER_SEC` (20) per second, burst `RATE_LIMIT_BURST` (40), for each connection. Extra messages are dropped.                                         |
+| Bad messages | Dropped. After 200 dropped messages (invalid, binary or over the rate limit) the server closes with code 1008.                                                |
+| Slow client  | More than `MAX_BUFFERED_BYTES` (65536) waiting to send: the server closes with code 1013.                                                                     |
+| Heartbeat    | The server sends a WebSocket ping every `HEARTBEAT_MS` (15000). A connection silent since the last ping is closed. Browsers answer with a pong by themselves. |
+
+Order: after the upgrade the server sends `welcome` first. Then it sends `state` messages about you and `delta` messages about the other players. The client shows _online_ after `welcome`. On a lost connection the client reconnects (500 ms doubling to 10 s, with jitter) and gets a new `welcome`. It is a new guest each time.
+
+Every message is a strict object: an unknown field makes the message invalid. Limits, used below:
+
+- `tile`: integer from 0 to 4095 (`MAX_TILE_COORD`). The server also checks the real map size.
+- `dir`: one of `down`, `left`, `right`, `up`.
+- `name`: string of 1 to 24 characters (`MAX_NAME_LENGTH`).
+- `hair`: integer from 0 to 16777215 (0xffffff), an RGB color.
+- `eid`: integer from 0 up. A short id the server gives a player for one connection. Never reused while the server runs, and not the account id.
+
+## Client to server
+
+| `type`   | Fields                      | Meaning                                                                                                                                                                       |
+| -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `step`   | `dir`                       | One key or pad press. Always exactly one step, however long the press. The server queues at most 3 per tick (`MAX_QUEUED_STEPS`); more are dropped.                           |
+| `hold`   | `dir` (direction or `null`) | The key is still down after `holdDelayMs`. The player walks one tile per tick until the next `hold`. `null` stops. The client sends it again when the held direction changes. |
+| `moveTo` | `x`, `y` (tile)             | Click or tap a tile. The server plans the route (A\*). An unreachable, blocked or out-of-map tile gives no path and the player keeps what it was doing.                       |
+
+Order on each tick: one queued `step` first, else the held direction, else the `moveTo` route. A step or hold cancels the current route.
+
+## Server to client
+
+### `welcome`
+
+Sent once, right after the connection opens.
+
+| Field         | Type    | Limit                                                            |
+| ------------- | ------- | ---------------------------------------------------------------- |
+| `playerId`    | string  | 1 to 64 characters                                               |
+| `tickRate`    | number  | 1 to 20. Ticks per second.                                       |
+| `holdDelayMs` | integer | 0 to 5000. How long a key must stay down to count as a hold.     |
+| `name`        | string  | Your display name. Guests get `Guest-NNNN` (random, not unique). |
+| `hair`        | integer | Your hair color. Guests get one of the 10 in `HAIR_PALETTE`.     |
+| `x`, `y`      | tile    | Start tile.                                                      |
+| `facing`      | `dir`   | `down` at the start.                                             |
+
+### `state`
+
+Sent to that player only, after a tick when it moved, just stopped, turned, still has a route, or the destination changed. An idle player gets nothing.
+
+| Field    | Type               | Limit                                                                        |
+| -------- | ------------------ | ---------------------------------------------------------------------------- |
+| `tick`   | integer            | 0 or more. Server tick count.                                                |
+| `x`, `y` | tile               | Confirmed position.                                                          |
+| `facing` | `dir`              |                                                                              |
+| `moved`  | boolean            | True when the player changed tile this tick.                                 |
+| `path`   | array of `{x, y}`  | At most 256 (`MAX_PATH_LENGTH`). Remaining confirmed route, next step first. |
+| `dest`   | `{x, y}` or `null` | Last tile of the confirmed route.                                            |
+
+### `delta`
+
+What changed among the **other** players this client can see, for one tick. Sent after the tick, and only when something changed. It is never a full snapshot, and never about yourself. "Can see" means same chunk or one of the 8 around it (`CHUNK_SIZE` tiles per side, default 16). If more than `MAX_VISIBLE_PLAYERS` (default 100) are near, the nearest are kept.
+
+| Field     | Type            | Limit                                                                                                                                  |
+| --------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `tick`    | integer         | 0 or more. Server tick count.                                                                                                          |
+| `spawn`   | array of player | At most 256 (`MAX_VISIBLE_PLAYERS` in shared). Players that came into view. Each has `id` (`eid`), `name`, `hair`, `x`, `y`, `facing`. |
+| `move`    | array of move   | At most 256. Visible players that changed tile or facing. Each has `id`, `x`, `y`, `facing`.                                           |
+| `despawn` | array of `eid`  | At most 256. Players that left view, or left the game.                                                                                 |
+
+The client handles `despawn`, then `spawn`, then `move`. A `move` for an unknown `id` is ignored. After a reconnect the client forgets all others and the server tells it again (a new `welcome`, then `spawn`s). Players can share a tile.
+
+## Parse helpers
+
+`parseClientMessage(raw)` and `parseServerMessage(raw)` take a raw payload. They return the message, or `null` when it is not a string, not JSON, or does not match the schema.
+
+## Change rule
+
+When you add or change a message, edit `protocol.ts`, its test `protocol.test.ts` and this file in the same change.
