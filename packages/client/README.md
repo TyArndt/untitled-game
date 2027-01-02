@@ -1,6 +1,6 @@
 # @game/client
 
-The browser game, built with PixiJS 8 and Vite. It draws what the server says and sends only intents (`step`, `hold`, `moveTo`). It never sends a position. Messages are described in [`docs/PROTOCOL.md`](../../docs/PROTOCOL.md).
+The browser game, built with PixiJS 8 and Vite. It draws what the server says, including the other players near you, and sends only intents (`step`, `hold`, `moveTo`). It never sends a position. Messages are described in [`docs/PROTOCOL.md`](../../docs/PROTOCOL.md).
 
 Dependencies: `@game/shared`, `pixi.js`. Dev dependency: `vite`.
 
@@ -25,9 +25,9 @@ Dependencies: `@game/shared`, `pixi.js`. Dev dependency: `vite`.
 
 1. `main.ts` starts `startGame` in `game.ts`. A start error is printed in the page.
 2. `game.ts` loads the map and art, builds the tilemap, opens a `Connection` and runs the frame loop.
-3. Each frame it sends intents, slides the player sprite from the previous tile to the confirmed tile over one tick, updates the path overlay and sets the camera.
-4. `welcome` sets the tick rate, the hold delay and the start tile. `state` sets position, facing, path and destination.
-5. While offline the page shows _Offline. Reconnecting..._, stops the walk and clears the route line.
+3. Each frame it sends intents, slides every character (you and the others) from its previous tile to the confirmed tile over one tick, updates the path overlay and sets the camera. Characters are drawn in one layer sorted by their y, so the one standing lower is in front.
+4. `welcome` sets the tick rate, the hold delay, the start tile, your name and your hair color. `state` sets your position, facing, path and destination. `delta` adds, moves and removes the other players.
+5. While offline the page shows _Offline. Reconnecting..._, stops the walk, clears the route line and removes all other players. The server sends the near ones again after the reconnect.
 
 ## Modules
 
@@ -42,7 +42,9 @@ Dependencies: `@game/shared`, `pixi.js`. Dev dependency: `vite`.
 | `src/hold-intent.ts`     | Turns a held direction into `hold` messages, only after the hold delay. Sends `hold` with `dir: null` on release.                                                                                              | `HoldIntent`                                                                                  |
 | `src/assets.ts`          | Loads the map, tileset, player sheets and `weapons_layout.json`. Cuts textures. Nearest-neighbor scaling.                                                                                                      | `loadWorld`, `tileAt`, type `World`                                                           |
 | `src/tilemap.ts`         | Builds two containers from the tile layers: below the player, and the `overhead` layer above it.                                                                                                               | `buildTilemap`                                                                                |
-| `src/player.ts`          | Player sprite: body and hair layers, walk cycle, idle pose. The weapon layer is skipped (not equipped).                                                                                                        | `PlayerSprite`                                                                                |
+| `src/slide.ts`           | How one character is drawn between server updates: slides from the previous tile to the new one over one tick. 1.5 ticks of silence count as stopped. Used for you and for every other player.                 | `Slide` (`reset`, `apply`, `stop`, `advance`)                                                 |
+| `src/remotes.ts`         | The other players the server told us about, by id. Spawns, moves and removes their sprites, and updates them each frame. A move for an unknown id is ignored.                                                  | `Remotes` (`spawn`, `move`, `despawn`, `clear`, `update`, `size`)                             |
+| `src/player.ts`          | Player sprite: body and hair layers, a name above the head, walk cycle, idle pose. The weapon layer is skipped (not equipped).                                                                                 | `PlayerSprite` (`setHair`, `setName`, `setPose`, `walk`, `idle`)                              |
 | `src/hair.ts`            | Tint that shows a chosen color on the grey hair art.                                                                                                                                                           | `hairTint`                                                                                    |
 | `src/camera.ts`          | Whole-number zoom (1 to 4) and the camera offset that follows the player and stays inside the map.                                                                                                             | `chooseZoom`, `cameraOffset`, type `Size`                                                     |
 | `src/path-overlay.ts`    | Draws the route line and the destination marker.                                                                                                                                                               | `PathOverlay`                                                                                 |
@@ -52,7 +54,7 @@ Art and map formats: [`docs/ART_PIPELINE.md`](../../docs/ART_PIPELINE.md).
 
 ## Test
 
-Tests sit next to the code as `src/*.test.ts` (Vitest): `camera`, `direction-stack`, `hair`, `hold-intent`, `net` and `path-points`. The modules that need a browser or PixiJS (`game`, `input`, `assets`, `tilemap`, `player`, `path-overlay`, `main`, `config`) have no tests.
+Tests sit next to the code as `src/*.test.ts` (Vitest): `camera`, `direction-stack`, `hair`, `hold-intent`, `net`, `path-points` and `slide`. The modules that need a browser or PixiJS (`game`, `input`, `assets`, `tilemap`, `player`, `remotes`, `path-overlay`, `main`, `config`) have no tests.
 
 ```
 docker compose run --rm server pnpm --filter @game/client test

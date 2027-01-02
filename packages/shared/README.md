@@ -1,6 +1,6 @@
 # @game/shared
 
-Code used by both the server and the client: tile maths, collision, movement, pathfinding, the Tiled map reader and the WebSocket message schemas. It has no I/O and no game state, so the server and the client run the same rules.
+Code used by both the server and the client: tile maths, collision, movement, pathfinding, the Tiled map reader, chunk maths for interest management, player look limits and the WebSocket message schemas. It has no I/O and no game state, so the server and the client run the same rules.
 
 Only dependency: `zod`. Everything is exported from `src/index.ts` (`import { ... } from '@game/shared'`).
 
@@ -20,11 +20,13 @@ Only dependency: `zod`. Everything is exported from `src/index.ts` (`import { ..
 | `src/destination.ts` | Tracks the click-to-move destination that the server reports.                                                                                                                                                                 | `nextDestination`                                                                                                                                                                                                                                         |
 | `src/spawn.ts`       | Picks the walkable tile nearest the map center. Temporary until zone safe points (Task 8).                                                                                                                                    | `findSpawn`                                                                                                                                                                                                                                               |
 | `src/tiled.ts`       | Validates and reads Tiled files. Only orthogonal, finite maps with exactly one tileset. Objects with `type` or `class` `collision` become collision rectangles. Throws a readable `Error` on bad input.                       | `GID_MASK`, `gidToTileId`, `parseTileset`, `tileSourceRect`, `parseTiledMap`, types `Tileset`, `TileLayer`, `GameMap`                                                                                                                                     |
-| `src/protocol.ts`    | zod schemas and parsers for all WebSocket messages. See [`docs/PROTOCOL.md`](../../docs/PROTOCOL.md).                                                                                                                         | `MAX_TILE_COORD` (4095), `MAX_PATH_LENGTH` (256), `clientMessageSchema`, `serverMessageSchema`, `parseClientMessage`, `parseServerMessage`, types `ClientMessage`, `ServerMessage`                                                                        |
+| `src/interest.ts`    | Chunk maths for interest management. A player is told about players in its own chunk and the 8 around it.                                                                                                                     | `DEFAULT_CHUNK_SIZE` (16), `chunkOf`, `chunkKey` (`y * 1024 + x`), `interestChunks` (drops negative coordinates), `inInterest`                                                                                                                            |
+| `src/appearance.ts`  | How a player looks, and the caps the protocol uses for it.                                                                                                                                                                    | `HAIR_PALETTE` (10 colors, used for guests), `MAX_NAME_LENGTH` (24), `MAX_VISIBLE_PLAYERS` (256, caps every delta list)                                                                                                                                   |
+| `src/protocol.ts`    | zod schemas and parsers for all WebSocket messages. See [`docs/PROTOCOL.md`](../../docs/PROTOCOL.md).                                                                                                                         | `MAX_TILE_COORD` (4095), `MAX_PATH_LENGTH` (256), `clientMessageSchema`, `serverMessageSchema`, `playerSpawnSchema`, `playerMoveSchema`, `parseClientMessage`, `parseServerMessage`, types `ClientMessage`, `ServerMessage`, `PlayerSpawn`, `PlayerMove`  |
 
 ## Test
 
-Tests sit next to the code as `src/*.test.ts` (Vitest): `collision`, `destination`, `movement`, `pathfinding`, `protocol`, `spawn`, `tile` and `tiled`. Run them inside the container, from the repo root:
+Tests sit next to the code as `src/*.test.ts` (Vitest): `collision`, `destination`, `interest`, `movement`, `pathfinding`, `protocol`, `spawn`, `tile` and `tiled`. Run them inside the container, from the repo root:
 
 ```
 docker compose run --rm server pnpm --filter @game/shared test

@@ -8,50 +8,54 @@ Sources: `.env.example`, `docker-compose.yml`, `packages/server/src/config.ts`, 
 
 Read by `loadConfig()` in `packages/server/src/config.ts`. A value out of range stops the server at start with `Invalid server configuration: <name>: <reason>`. Numbers are read from text, so `"20"` works.
 
-| Variable | Default | Range | Meaning |
-| --- | --- | --- | --- |
-| `PORT` | 3000 | integer 0 to 65535 | Port the server listens on, inside its container. Compose sets it to 3000. To change the port on your machine, use `SERVER_PORT`. |
-| `TICK_RATE` | 5 | number 1 to 20 | Server ticks per second. Sent to clients in `welcome`. |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | comma-separated list | Browser origins that may open the WebSocket. In Compose it follows `CLIENT_PORT`. Set it for any other host. |
-| `HOLD_DELAY_MS` | 250 | integer 0 to 5000 | A key down longer than this is a hold, not a tap. Sent in `welcome`. Keep it above one tick. |
-| `MAX_MESSAGE_BYTES` | 1024 | integer 16 to 65536 | Largest WebSocket message. A bigger one closes the connection. |
-| `RATE_LIMIT_PER_SEC` | 20 | number 1 to 1000 | Messages each connection may send per second. |
-| `RATE_LIMIT_BURST` | 40 | number 1 to 1000 | Bucket size for short bursts. |
-| `HEARTBEAT_MS` | 15000 | integer 50 or more | Ping interval. A connection silent since the last ping is closed. |
-| `MAX_BUFFERED_BYTES` | 65536 | integer 1024 or more | A connection with more bytes than this waiting to send is closed. Not in `.env.example`. |
-| `MAP_PATH` | the sample map, `assets/placeholder/sample_map.tmj` | file path | Tiled map (`.tmj`) the server loads for collision. Not in `.env.example`. The client always loads the sample map. |
+| Variable              | Default                                             | Range                | Meaning                                                                                                                           |
+| --------------------- | --------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                | 3000                                                | integer 0 to 65535   | Port the server listens on, inside its container. Compose sets it to 3000. To change the port on your machine, use `SERVER_PORT`. |
+| `TICK_RATE`           | 5                                                   | number 1 to 20       | Server ticks per second. Sent to clients in `welcome`.                                                                            |
+| `ALLOWED_ORIGINS`     | `http://localhost:5173,http://127.0.0.1:5173`       | comma-separated list | Browser origins that may open the WebSocket. In Compose it follows `CLIENT_PORT`. Set it for any other host.                      |
+| `HOLD_DELAY_MS`       | 250                                                 | integer 0 to 5000    | A key down longer than this is a hold, not a tap. Sent in `welcome`. Keep it above one tick.                                      |
+| `MAX_MESSAGE_BYTES`   | 1024                                                | integer 16 to 65536  | Largest WebSocket message. A bigger one closes the connection.                                                                    |
+| `RATE_LIMIT_PER_SEC`  | 20                                                  | number 1 to 1000     | Messages each connection may send per second.                                                                                     |
+| `RATE_LIMIT_BURST`    | 40                                                  | number 1 to 1000     | Bucket size for short bursts.                                                                                                     |
+| `HEARTBEAT_MS`        | 15000                                               | integer 50 or more   | Ping interval. A connection silent since the last ping is closed.                                                                 |
+| `CHUNK_SIZE`          | 16                                                  | integer 4 to 64      | Tiles per chunk side. A player sees others in its own chunk and the 8 around it.                                                  |
+| `MAX_VISIBLE_PLAYERS` | 100                                                 | integer 1 to 256     | Most other players one client is told about. The nearest win. 256 is the protocol cap.                                            |
+| `MAX_BUFFERED_BYTES`  | 65536                                               | integer 1024 or more | A connection with more bytes than this waiting to send is closed. Not in `.env.example`.                                          |
+| `MAP_PATH`            | the sample map, `assets/placeholder/sample_map.tmj` | file path            | Tiled map (`.tmj`) the server loads for collision. Not in `.env.example`. The client always loads the sample map.                 |
 
 In `.env.example` the game server lines after `TICK_RATE` are commented out. They show the defaults.
 
 ## Ports and database (Compose)
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `SERVER_PORT` | 3000 | Host port for the server (`/health`). |
-| `CLIENT_PORT` | 5173 | Host port for the client. Also used for the default `ALLOWED_ORIGINS`. |
-| `POSTGRES_PORT` | 5432 | Host port for PostgreSQL. |
-| `POSTGRES_USER` | `game` | Database user. |
-| `POSTGRES_PASSWORD` | `change-me-dev-only` | Database password. Dev only. Change it before any shared use. |
-| `POSTGRES_DB` | `game` | Database name. |
+| Variable            | Default              | Meaning                                                                |
+| ------------------- | -------------------- | ---------------------------------------------------------------------- |
+| `SERVER_PORT`       | 3000                 | Host port for the server (`/health`).                                  |
+| `CLIENT_PORT`       | 5173                 | Host port for the client. Also used for the default `ALLOWED_ORIGINS`. |
+| `POSTGRES_PORT`     | 5432                 | Host port for PostgreSQL.                                              |
+| `POSTGRES_USER`     | `game`               | Database user.                                                         |
+| `POSTGRES_PASSWORD` | `change-me-dev-only` | Database password. Dev only. Change it before any shared use.          |
+| `POSTGRES_DB`       | `game`               | Database name.                                                         |
 
 The server does not use the database yet.
 
 ## File watching
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `WATCH_POLLING` | `true` | Poll for file changes. Needed on Windows bind mounts. Use `false` on Linux or macOS to save CPU. Server: becomes `CHOKIDAR_USEPOLLING`. Client: Vite polls unless the value is exactly `false`. |
-| `WATCH_INTERVAL_MS` | 300 | Poll interval. Server: becomes `CHOKIDAR_INTERVAL`. Client: Vite `interval` (300 if not a number). |
+| Variable            | Default | Meaning                                                                                                                                                                                         |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WATCH_POLLING`     | `true`  | Poll for file changes. Needed on Windows bind mounts. Use `false` on Linux or macOS to save CPU. Server: becomes `CHOKIDAR_USEPOLLING`. Client: Vite polls unless the value is exactly `false`. |
+| `WATCH_INTERVAL_MS` | 300     | Poll interval. Server: becomes `CHOKIDAR_INTERVAL`. Client: Vite `interval` (300 if not a number).                                                                                              |
 
 ## Set by `docker-compose.yml` (not in `.env.example`)
 
-| Variable | Value | Meaning |
-| --- | --- | --- |
-| `SERVER_URL` | `http://server:3000` | Client only. Where Vite forwards `/ws`. Outside Compose, the default in `vite.config.ts` is the same. |
-| `DATABASE_URL` | `postgres://<user>:<password>@postgres:5432/<db>` | Server. Built from the `POSTGRES_*` values. Not read by any code yet. |
-| `CHOKIDAR_USEPOLLING` | from `WATCH_POLLING` | Server. Used by `tsx watch`. |
-| `CHOKIDAR_INTERVAL` | from `WATCH_INTERVAL_MS` | Server. Used by `tsx watch`. |
+| Variable              | Value                                             | Meaning                                                                                               |
+| --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `SERVER_URL`          | `http://server:3000`                              | Client only. Where Vite forwards `/ws`. Outside Compose, the default in `vite.config.ts` is the same. |
+| `DATABASE_URL`        | `postgres://<user>:<password>@postgres:5432/<db>` | Server. Built from the `POSTGRES_*` values. Not read by any code yet.                                 |
+| `CHOKIDAR_USEPOLLING` | from `WATCH_POLLING`                              | Server. Used by `tsx watch`.                                                                          |
+| `CHOKIDAR_INTERVAL`   | from `WATCH_INTERVAL_MS`                          | Server. Used by `tsx watch`.                                                                          |
 
 ## Defaults in code
 
 `DEFAULT_TICK_RATE` (5) and `DEFAULT_HOLD_DELAY_MS` (250) live in `packages/shared/src/tile.ts`. The server uses them as defaults. The client uses them until `welcome` arrives.
+
+`DEFAULT_CHUNK_SIZE` (16) lives in `packages/shared/src/interest.ts`. `MAX_VISIBLE_PLAYERS` (256), `MAX_NAME_LENGTH` (24) and `HAIR_PALETTE` live in `packages/shared/src/appearance.ts`. These are not env variables.
