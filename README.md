@@ -64,3 +64,5 @@ Commit the changed `package.json` and `pnpm-lock.yaml`.
 docker compose down      # keeps data
 docker compose down -v   # deletes database and node_modules volumes
 ```
+
+CI runs lint, build and tests on every pull request.
