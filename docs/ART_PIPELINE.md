@@ -8,25 +8,25 @@ Pixi snippets below target PixiJS v8 (`Texture`, `Rectangle`, `Sprite`, `Assets`
 
 ## 1. File inventory
 
-Paths are relative to `assets/placeholder/`. "Game" means the client loads it. "Tool" means it is for humans or for the build scripts only.
+Paths are relative to `assets/placeholder/`. "Game" means the client is meant to load it. "Game (not loaded yet)" means no client code reads it today (see 1.1). "Tool" means it is for humans or for the build scripts only.
 
 | File | Use | Size (px) | Grid | What it is |
 |---|---|---|---|---|
 | `tileset.png` | Game | 272x510 | 8 cols x 15 rows, cell 34x34 | 118 tiles (ids 0-117), each with 1px extruded border |
 | `tileset.tsj` | Game | n/a | n/a | Tiled tileset: margin 1, spacing 2, tile names in `type` |
 | `sample_map.tmj` | Game (sample) | 20x15 tiles = 640x480 px | n/a | Tiled map with the 4 layers. Uses `tileset.tsj` |
-| `sprites.png` | Game | 192x128 | 6 cols x 4 rows, 32x32 | Player (cols 0-2, body+hair baked, grey hair) and monsters (cols 3-5) |
+| `sprites.png` | Game (not loaded yet) | 192x128 | 6 cols x 4 rows, 32x32 | Player (cols 0-2, body+hair baked, grey hair) and monsters (cols 3-5) |
 | `player_body.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Body layer: skin, tunic, pants, boots |
 | `player_hair.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair only, grey (`#c8c8c8` and `#9a9a9a`). Tint in engine |
-| `player_hair_short.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 1 (short, spiky fringe). Same grid, grey and tint rule as `player_hair.png` |
-| `player_hair_ponytail.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 2 (ponytail, swings with the step). Same grid and tint rule |
+| `player_hair_short.png` | Game (not loaded yet) | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 1 (short, spiky fringe). Same grid, grey and tint rule as `player_hair.png` |
+| `player_hair_ponytail.png` | Game (not loaded yet) | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 2 (ponytail, swings with the step). Same grid and tint rule |
 | `hair_preview.png` | Tool | 1152x288 | 3x, 12 cols x 3 rows | Human preview: body + hair, one row per style (0 base, 1 short, 2 ponytail), 4 directions x 3 walk frames |
-| `weapon_dagger.png` | Game | 96x128 | 3 x 4, 32x32 | Weapon layer, already placed in the hand |
-| `weapon_sword.png` | Game | 96x128 | 3 x 4, 32x32 | Same |
-| `weapon_stick.png` | Game | 96x128 | 3 x 4, 32x32 | Same |
-| `weapon_staff.png` | Game | 96x128 | 3 x 4, 32x32 | Same |
+| `weapon_dagger.png` | Game (not loaded yet) | 96x128 | 3 x 4, 32x32 | Weapon layer, already placed in the hand |
+| `weapon_sword.png` | Game (not loaded yet) | 96x128 | 3 x 4, 32x32 | Same |
+| `weapon_stick.png` | Game (not loaded yet) | 96x128 | 3 x 4, 32x32 | Same |
+| `weapon_staff.png` | Game (not loaded yet) | 96x128 | 3 x 4, 32x32 | Same |
 | `weapons_layout.json` | Game | n/a | n/a | Frame grid, row order, draw order per direction, hand anchors, weapon file names |
-| `spells.png` | Game | 128x128 | 4 cols x 4 rows, 32x32 | Spell effects. Frames 3 and 7 are empty |
+| `spells.png` | Game (not loaded yet) | 128x128 | 4 cols x 4 rows, 32x32 | Spell effects. Frames 3 and 7 are empty |
 | `tileset_preview.png` | Tool | 816x1530 | 3x of tileset | Human preview, magenta background |
 | `sprites_preview.png` | Tool | 768x512 | 4x of sprites | Human preview |
 | `spells_preview.png` | Tool | 512x512 | 4x of spells | Human preview |
@@ -35,6 +35,19 @@ Paths are relative to `assets/placeholder/`. "Game" means the client loads it. "
 | `make_spells.py` | Tool | n/a | n/a | Builds `spells.png` |
 | `make_weapons.py` | Tool | n/a | n/a | Builds weapon sheets and `weapons_layout.json` |
 | `README.md` | Tool | n/a | n/a | Short notes for the art folder |
+
+### 1.1 What the client loads today
+
+`packages/client/src/assets.ts` (`loadWorld()`) is the only art loader. Files are served from the repo's `assets/` folder (`publicDir` in `packages/client/vite.config.ts`), so `ASSET_BASE` is `/placeholder/` and the map is `MAP_FILE` = `sample_map.tmj` (both in `packages/client/src/config.ts`).
+
+1. Fetch `sample_map.tmj`, then the tileset named in it (`tileset.tsj`), then `tileset.png`, `player_body.png`, `player_hair.png` and `weapons_layout.json`, all relative to the map URL.
+2. Every texture gets `scaleMode = 'nearest'`.
+3. Tile textures: one per id up to `tilecount`, cut with `tileSourceRect()` from `@game/shared` (same formula as 2.1).
+4. `player_body.png` and `player_hair.png` are cut into 3x4 frames of `map.tileWidth` (32). Rows follow `DIRECTIONS`.
+5. `tilemap.ts` draws each tile layer as a container of sprites. The layer named `overhead` (`OVERHEAD_LAYER`) goes above characters, all others below.
+6. `player.ts` (`PlayerSprite`) keeps one body sprite and one hair sprite, and stacks them in the per-direction `order` from `weapons_layout.json`. It skips `weapon` (nothing is equipped). Hair tint comes from `hair.ts` `hairTint()`: the tint is `colour * 255 / 200` per channel, capped at 255, so the main grey shows the exact colour (rule in 3.4). The default colour is `DEFAULT_HAIR_COLOR` (`0xd9a441`); the server sends the player's hair colour.
+
+Not loaded by any client code yet: `player_hair_short.png`, `player_hair_ponytail.png` (so the client always draws hair style 0), `sprites.png` (monsters), `weapon_*.png`, `spells.png`. Only `hair` colour is sent over the protocol, not a hair style.
 
 `player_body.png` + `player_hair.png` drawn together look the same as the player block of `sprites.png` (cols 0-2). For anything with equipment, use the separate layers. Use `sprites.png` for the monsters.
 
@@ -115,7 +128,7 @@ Cliff faces, corners, deep water and swamp water need `collision` rectangles in 
 | 96-101 | floor_plank_dark, floor_carpet_blue, floor_carpet_green, floor_checker, floor_flagstone, floor_herringbone | ground (opaque) |
 | 102-117 | wardrobe, dresser, stool, bench, fireplace, stove, counter, cabinet, plant_big, painting, wall_clock, curtains (opaque window), side_table_candle, bathtub, armchair, mirror | decoration (transparent, except curtains) |
 
-The exact `type` of every tile is in `tileset.tsj`. The extra tiles use one seeded RNG each (`seeded(n)`), so adding tiles never changes older tiles.
+The exact `type` of every tile is in `tileset.tsj`. Each tile in ids 32-117 draws its noise from its own `seeded(n)` (`random.Random(1000 + n)`), so adding tiles never changes older tiles. Ids 0-31 share the single `random.Random(11)` in `build_tiles()`.
 
 ### 2.2 Map layers (`sample_map.tmj`)
 
@@ -162,7 +175,7 @@ For a tile at id 9 this gives `x = 1 + 1*34 = 35`, `y = 1 + 1*34 = 35`.
 ### 2.4 Adding new tiles
 
 1. Append only. Never reorder or remove ids. Existing maps store GIDs, so a reorder changes every map.
-2. In `make_placeholder.py`, add `("name", t_name())` at the END of the list in `build_tiles()`, with a `t_name()` function that returns a 32x32 RGBA image. Then run `python make_placeholder.py`. The script re-extrudes, grows the image by a row when needed (a new id that starts row 15 makes the image 272x544), and rewrites `tileset.png`, `tileset.tsj` (new `tilecount`, `imagewidth`, `imageheight`, `type` name) and the preview. If the new tile changes the `random.Random(11)` sequence of earlier tiles, their noise patterns can change, so create new tiles after the existing ones.
+2. In `make_placeholder.py`, write a `t_name()` function that returns a 32x32 RGBA image, and add `("name", t_name())` at the END of the last group function (today `house_tiles()`, which `build_tiles()` appends after `city_tiles()` and `wilderness_tiles()`), or add a new group function and append it with `tiles += ...` in `build_tiles()`. Use `seeded(n)` for any noise. Do not edit the ids 0-31 list in `build_tiles()`. Then run `python make_placeholder.py`. The script re-extrudes, grows the image by a row when needed (a new id that starts row 15 makes the image 272x544), and rewrites `tileset.png`, `tileset.tsj` (new `tilecount`, `imagewidth`, `imageheight`, `type` name) and the preview. Adding to the ids 0-31 list would shift the `random.Random(11)` sequence and change the noise of later tiles in that list, so do not.
 3. Warning: `make_placeholder.py` also rewrites `sample_map.tmj` and `sprites.png`. Copy out any hand edits to the sample map first.
 4. For real art: keep 32x32 tiles, `margin` 1, `spacing` 2, and repeat each edge pixel 1px outward (Tiled does not extrude for you; use an extruding packer). Update `tileset.tsj` by hand in Tiled. The client needs no change.
 5. Blocking tiles need a `collision` rectangle in the `objects` layer of each map. A tile name in `type` does not block anything.
@@ -222,6 +235,8 @@ Weapon sizes (tallest frame, pixels): dagger 10, sword 16, stick 20, staff 28. T
 | staff | `weapon_staff.png` | 28 |
 
 ### 3.3 Compositing in PixiJS
+
+Note: the sketch below is a teaching example. The real class is `PlayerSprite` in `packages/client/src/player.ts` (see 1.1); its constructor takes the loaded `World` and a hair colour, not the sheets.
 
 One `Container` per character, one `Sprite` per layer. Every sprite uses the same anchor and position; changing pose means changing each sprite's texture to the same `(row, col)`.
 
