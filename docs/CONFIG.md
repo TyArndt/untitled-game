@@ -20,6 +20,9 @@ Read by `loadConfig()` in `packages/server/src/config.ts`. A value out of range 
 | `HEARTBEAT_MS`        | 15000                                               | integer 50 or more   | Ping interval. A connection silent since the last ping is closed.                                                                 |
 | `CHUNK_SIZE`          | 16                                                  | integer 4 to 64      | Tiles per chunk side. A player sees others in its own chunk and the 8 around it.                                                  |
 | `MAX_VISIBLE_PLAYERS` | 100                                                 | integer 1 to 256     | Most other players one client is told about. The nearest win. 256 is the protocol cap.                                            |
+| `CHAT_LOCAL_RADIUS` | 12 | integer 1 to 256 | Local chat reaches players within this many tiles (square distance). |
+| `CHAT_RATE_PER_SEC` | 1 | number 0.1 to 20 | Chat and whisper messages each player may send per second. |
+| `CHAT_BURST` | 5 | integer 1 to 50 | Chat bucket size for short bursts. |
 | `MAX_BUFFERED_BYTES`  | 65536                                               | integer 1024 or more | A connection with more bytes than this waiting to send is closed. Not in `.env.example`.                                          |
 | `MAP_PATH`            | the sample map, `assets/placeholder/sample_map.tmj` | file path            | Tiled map (`.tmj`) the server loads for collision. Not in `.env.example`. The client always loads the sample map.                 |
 
@@ -58,4 +61,6 @@ The server does not use the database yet.
 
 `DEFAULT_TICK_RATE` (5) and `DEFAULT_HOLD_DELAY_MS` (250) live in `packages/shared/src/tile.ts`. The server uses them as defaults. The client uses them until `welcome` arrives.
 
-`DEFAULT_CHUNK_SIZE` (16) lives in `packages/shared/src/interest.ts`. `MAX_VISIBLE_PLAYERS` (256), `MAX_NAME_LENGTH` (24) and `HAIR_PALETTE` live in `packages/shared/src/appearance.ts`. These are not env variables.
+`DEFAULT_CHUNK_SIZE` (16) lives in `packages/shared/src/interest.ts`. `MAX_VISIBLE_PLAYERS` (256), `MAX_NAME_LENGTH` (24), `MAX_CHAT_LENGTH` (200) and `HAIR_PALETTE` live in `packages/shared/src/appearance.ts`. These are not env variables.
+
+The chat defaults (radius 12, 1 per second, burst 5) are also `DEFAULT_CHAT` in `packages/server/src/chat.ts`, used when no options are given (tests).
