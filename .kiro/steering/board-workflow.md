@@ -15,7 +15,7 @@ Each card is a `##` heading with a table: `Assigned to`, `Blocked by`, `Story`, 
 6. Check the `Blocked by` cards again, then move the card to In progress and sync right away, so no other bot takes it.
 
 ## Work on it
-7. Create a branch from `main`: `feature/task-<n>-<slug>`.
+7. Work in your own copy of the repo, never in the shared checkout at `C:\Users\tyarn\repos\untitled-game`. Fetch first, then make a git worktree (or clone) of your own from `origin/main`, and create your branch there: `feature/task-<n>-<slug>`.
 8. Work until every acceptance check on the card is met. Follow `project-context.md` and the GDD.
 9. If you have a question, stop. Ask it, and wait for the answer. Leave the card in In progress.
 
@@ -29,6 +29,8 @@ Each card is a `##` heading with a table: `Assigned to`, `Blocked by`, `Story`, 
 
 ## Rules
 - Work on one card at a time.
+- Each bot works only in its own worktree or clone. Never edit, switch branches or commit in the shared checkout or in another bot's copy.
+- Before you open a PR, fetch and rebase your branch on the latest `origin/main`.
 - Never take or change a card assigned to another bot.
 - Never start a card while any card in its `Blocked by` row is not in Done.
 - Never move a card to Done before its PR is merged.
