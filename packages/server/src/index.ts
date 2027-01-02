@@ -9,6 +9,7 @@ const world = new World(
   config.tickRate,
   config.holdDelayMs,
   { chunkSize: config.chunkSize, maxVisible: config.maxVisiblePlayers },
+  config.chat,
 );
 const app = createApp(config, world);
 const port = await app.start();

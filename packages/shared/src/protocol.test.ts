@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_NAME_LENGTH, MAX_VISIBLE_PLAYERS } from './appearance.js';
+import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, MAX_VISIBLE_PLAYERS } from './appearance.js';
 import { parseClientMessage, parseServerMessage } from './protocol.js';
 
 const ok = (m: unknown): unknown => parseClientMessage(JSON.stringify(m));
@@ -25,6 +25,25 @@ describe('client messages', () => {
     ['NaN as string', { type: 'moveTo', x: '1', y: 1 }],
     ['array', []],
     ['null', null],
+  ])('rejects %s', (_name, msg) => {
+    expect(ok(msg)).toBeNull();
+  });
+
+  it('accepts chat and whisper', () => {
+    const chat = { type: 'chat', channel: 'zone', text: 'hi' };
+    const whisper = { type: 'whisper', to: 'Guest-0001', text: 'hi' };
+    expect(ok(chat)).toEqual(chat);
+    expect(ok(whisper)).toEqual(whisper);
+  });
+
+  it.each([
+    ['empty chat', { type: 'chat', channel: 'local', text: '' }],
+    ['chat too long', { type: 'chat', channel: 'local', text: 'x'.repeat(MAX_CHAT_LENGTH + 1) }],
+    ['client-sent whisper channel', { type: 'chat', channel: 'whisper', text: 'hi' }],
+    ['chat with a sender', { type: 'chat', channel: 'local', text: 'hi', from: 'Admin' }],
+    ['whisper without target', { type: 'whisper', text: 'hi' }],
+    ['whisper name too long', { type: 'whisper', to: 'x'.repeat(MAX_NAME_LENGTH + 1), text: 'hi' }],
+    ['chat text not a string', { type: 'chat', channel: 'local', text: 5 }],
   ])('rejects %s', (_name, msg) => {
     expect(ok(msg)).toBeNull();
   });

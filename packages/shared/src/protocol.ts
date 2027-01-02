@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_NAME_LENGTH, MAX_VISIBLE_PLAYERS } from './appearance.js';
+import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, MAX_VISIBLE_PLAYERS } from './appearance.js';
 import { DIRECTIONS } from './tile.js';
 
 /** Largest tile coordinate the protocol accepts. The server still checks the real map bounds. */
@@ -14,6 +14,14 @@ const displayName = z.string().min(1).max(MAX_NAME_LENGTH);
 const hairColor = z.number().int().min(0).max(0xffffff);
 /** Short id the server gives a player for one connection. Never reused, and not the account id. */
 const entityId = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+
+const chatText = z.string().min(1).max(MAX_CHAT_LENGTH);
+/** `local`: players within the chat radius. `zone`: everyone in the zone. `whisper`: one player. */
+export const CHAT_CHANNELS = ['local', 'zone', 'whisper'] as const;
+export type ChatChannel = (typeof CHAT_CHANNELS)[number];
+/** Why the server refused a chat message. Nothing was delivered. */
+export const CHAT_ERRORS = ['rate_limited', 'empty', 'no_such_player', 'ambiguous_name'] as const;
+export type ChatError = (typeof CHAT_ERRORS)[number];
 
 /** A player another client has just come into view of: everything needed to draw it. */
 export const playerSpawnSchema = z.strictObject({
@@ -45,6 +53,10 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('step'), dir: direction }),
   z.strictObject({ type: z.literal('hold'), dir: direction.nullable() }),
   z.strictObject({ type: z.literal('moveTo'), x: tileCoord, y: tileCoord }),
+  /** Say something. The server trims it, checks it and decides who hears it. */
+  z.strictObject({ type: z.literal('chat'), channel: z.enum(['local', 'zone']), text: chatText }),
+  /** Whisper one player, by display name. */
+  z.strictObject({ type: z.literal('whisper'), to: displayName, text: chatText }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
@@ -87,6 +99,16 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     move: z.array(playerMoveSchema).max(MAX_VISIBLE_PLAYERS),
     despawn: z.array(entityId).max(MAX_VISIBLE_PLAYERS),
   }),
+  /** A chat line. The sender gets its own line back. `to` is set on whispers only. */
+  z.strictObject({
+    type: z.literal('chat'),
+    channel: z.enum(CHAT_CHANNELS),
+    from: displayName,
+    to: displayName.optional(),
+    text: chatText,
+  }),
+  /** The server refused the sender's last chat or whisper. */
+  z.strictObject({ type: z.literal('chatError'), reason: z.enum(CHAT_ERRORS) }),
 ]);
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
 

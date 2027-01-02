@@ -2,6 +2,7 @@ import { DEFAULT_HOLD_DELAY_MS, type Point } from '@game/shared';
 import { Application, Container } from 'pixi.js';
 import { loadWorld } from './assets.js';
 import { cameraOffset, chooseZoom } from './camera.js';
+import { ChatBox } from './chat.js';
 import { DEFAULT_HAIR_COLOR, FALLBACK_TICK_MS, wsUrl } from './config.js';
 import { HoldIntent } from './hold-intent.js';
 import { Input } from './input.js';
@@ -58,6 +59,7 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   const holdIntent = new HoldIntent(DEFAULT_HOLD_DELAY_MS); // the server's value arrives in welcome
   player.visible = false; // shown once the server has said where the player is
 
+  let chat: ChatBox | null = null; // set up below, once `net` exists to send with
   const net = new Connection(wsUrl(), {
     onStatus(status) {
       const text = STATUS_TEXT[status];
@@ -88,6 +90,8 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
         me.apply({ x: msg.x, y: msg.y }, msg.facing, msg.moved);
         path = msg.path;
         destination = msg.dest;
+      } else if (msg.type === 'chat' || msg.type === 'chatError') {
+        chat?.show(msg);
       } else {
         for (const id of msg.despawn) remotes.despawn(id);
         for (const s of msg.spawn) remotes.spawn(s);
@@ -95,6 +99,14 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
       }
     },
   });
+
+  const chatLog = document.getElementById('chat-log');
+  const chatForm = document.getElementById('chat-form');
+  const chatInput = document.getElementById('chat-input');
+  chat =
+    chatLog && chatForm instanceof HTMLFormElement && chatInput instanceof HTMLInputElement
+      ? new ChatBox(chatLog, chatForm, chatInput, (m) => net.send(m))
+      : null;
 
   function screenToTile(clientX: number, clientY: number): Point {
     const rect = app.canvas.getBoundingClientRect();

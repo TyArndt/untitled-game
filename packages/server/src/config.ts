@@ -5,6 +5,7 @@ import {
   MAX_VISIBLE_PLAYERS,
 } from '@game/shared';
 import { z } from 'zod';
+import type { ChatOptions } from './chat.js';
 
 const list = z.string().transform((s) =>
   s
@@ -34,6 +35,11 @@ const schema = z.object({
   CHUNK_SIZE: z.coerce.number().int().min(4).max(64).default(DEFAULT_CHUNK_SIZE),
   /** Most other players one client is told about. The nearest win. */
   MAX_VISIBLE_PLAYERS: z.coerce.number().int().min(1).max(MAX_VISIBLE_PLAYERS).default(100),
+  /** Local chat reaches players within this many tiles. */
+  CHAT_LOCAL_RADIUS: z.coerce.number().int().min(1).max(256).default(12),
+  /** Chat messages per second each player may send, with a burst allowance. */
+  CHAT_RATE_PER_SEC: z.coerce.number().min(0.1).max(20).default(1),
+  CHAT_BURST: z.coerce.number().int().min(1).max(50).default(5),
   /** Tiled map to load. Defaults to the sample map in assets/. */
   MAP_PATH: z.string().optional(),
 });
@@ -50,6 +56,7 @@ export interface ServerConfig {
   holdDelayMs: number;
   chunkSize: number;
   maxVisiblePlayers: number;
+  chat: ChatOptions;
   mapPath: string | undefined;
 }
 
@@ -73,6 +80,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     holdDelayMs: c.HOLD_DELAY_MS,
     chunkSize: c.CHUNK_SIZE,
     maxVisiblePlayers: c.MAX_VISIBLE_PLAYERS,
+    chat: {
+      localRadius: c.CHAT_LOCAL_RADIUS,
+      ratePerSec: c.CHAT_RATE_PER_SEC,
+      burst: c.CHAT_BURST,
+    },
     mapPath: c.MAP_PATH,
   };
 }

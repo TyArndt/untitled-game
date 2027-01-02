@@ -14,7 +14,9 @@ import {
   type PlayerSpawn,
   type ServerMessage,
 } from '@game/shared';
+import { cleanChatText, DEFAULT_CHAT, type ChatOptions } from './chat.js';
 import { InterestGrid } from './interest.js';
+import { RateLimiter } from './rate-limit.js';
 
 /** Taps waiting for a tick. More than this in one tick is button mashing and is dropped. */
 export const MAX_QUEUED_STEPS = 3;
@@ -60,6 +62,8 @@ export interface Player {
   target: Point | null;
   /** Moved on the previous tick. Used to send one last update when the player stops. */
   wasMoving: boolean;
+  /** Chat has its own, much lower limit than movement intents. */
+  chatLimiter: RateLimiter;
   send: (msg: ServerMessage) => void;
 }
 
@@ -79,6 +83,8 @@ export class World {
     readonly tickRate: number,
     readonly holdDelayMs: number,
     options: InterestOptions = DEFAULT_INTEREST,
+    private readonly chat: ChatOptions = DEFAULT_CHAT,
+    private readonly now: () => number = Date.now,
   ) {
     this.interest = new InterestGrid(options.chunkSize);
     this.maxVisible = Math.min(options.maxVisible, MAX_VISIBLE_PLAYERS);
@@ -108,6 +114,7 @@ export class World {
       steps: [],
       target: null,
       wasMoving: false,
+      chatLimiter: new RateLimiter(this.chat.ratePerSec, this.chat.burst, this.now),
       send,
     };
     this.players.set(id, player);
@@ -133,12 +140,72 @@ export class World {
     this.players.delete(id);
   }
 
-  /** Record a validated intent. Nothing moves until the next tick. */
+  /** Record a validated intent. Nothing moves until the next tick. Chat is delivered at once. */
   handle(player: Player, msg: ClientMessage): void {
-    if (msg.type === 'hold') player.held = msg.dir;
-    else if (msg.type === 'step') {
-      if (player.steps.length < MAX_QUEUED_STEPS) player.steps.push(msg.dir);
-    } else player.target = { x: msg.x, y: msg.y };
+    switch (msg.type) {
+      case 'hold':
+        player.held = msg.dir;
+        break;
+      case 'step':
+        if (player.steps.length < MAX_QUEUED_STEPS) player.steps.push(msg.dir);
+        break;
+      case 'moveTo':
+        player.target = { x: msg.x, y: msg.y };
+        break;
+      case 'chat':
+      case 'whisper':
+        this.handleChat(player, msg);
+        break;
+    }
+  }
+
+  /**
+   * Check a chat message and deliver it. The server picks the listeners: nearby players for
+   * local, everyone for zone, one named player for a whisper. The sender always gets its own
+   * line back, so the client shows only what the server accepted.
+   * shortcut: local chat scans every player in the zone. Fine for hundreds; use the interest
+   * grid if zones grow. Friends chat, mute and block arrive with Task 12.
+   */
+  private handleChat(
+    player: Player,
+    msg: Extract<ClientMessage, { type: 'chat' | 'whisper' }>,
+  ): void {
+    if (!player.chatLimiter.take())
+      return player.send({ type: 'chatError', reason: 'rate_limited' });
+    const text = cleanChatText(msg.text);
+    if (!text) return player.send({ type: 'chatError', reason: 'empty' });
+    const from = player.profile.name;
+
+    if (msg.type === 'whisper') {
+      const wanted = msg.to.toLowerCase();
+      const targets = [...this.players.values()].filter(
+        (q) => q.profile.name.toLowerCase() === wanted,
+      );
+      if (targets.length === 0) return player.send({ type: 'chatError', reason: 'no_such_player' });
+      if (targets.length > 1) return player.send({ type: 'chatError', reason: 'ambiguous_name' });
+      const [target] = targets as [Player];
+      const line: ServerMessage = {
+        type: 'chat',
+        channel: 'whisper',
+        from,
+        to: target.profile.name,
+        text,
+      };
+      target.send(line);
+      if (target !== player) player.send(line);
+      return;
+    }
+
+    const line: ServerMessage = { type: 'chat', channel: msg.channel, from, text };
+    const r = this.chat.localRadius;
+    for (const q of this.players.values()) {
+      if (
+        msg.channel === 'zone' ||
+        Math.max(Math.abs(q.x - player.x), Math.abs(q.y - player.y)) <= r
+      ) {
+        q.send(line);
+      }
+    }
   }
 
   /**

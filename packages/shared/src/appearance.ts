@@ -15,5 +15,8 @@ export const HAIR_PALETTE = [
 /** Longest display name the protocol accepts. */
 export const MAX_NAME_LENGTH = 24;
 
+/** Longest chat message the protocol accepts, in characters (after the server trims it). */
+export const MAX_CHAT_LENGTH = 200;
+
 /** The most other players one client can be told about. Also caps every delta list. */
 export const MAX_VISIBLE_PLAYERS = 256;
