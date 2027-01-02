@@ -1,6 +1,7 @@
 import { DIRECTIONS, type Direction } from '@game/shared';
 import { Container, Sprite, Text, type Texture } from 'pixi.js';
 import type { World } from './assets.js';
+import { DEFAULT_CLOTHING_COLOR } from './config.js';
 import { hairTint } from './hair.js';
 
 /** Walk cycle columns: stand, left foot, stand, right foot. Idle is column 1. */
@@ -9,23 +10,30 @@ const IDLE = 1;
 
 /** Body and hair layers in the order the layout file gives, one sprite each. */
 export class PlayerSprite extends Container {
-  private readonly sheets: Record<'body' | 'hair', Texture[][]>;
-  private readonly sprites = { body: new Sprite(), hair: new Sprite() };
+  private readonly sheets: Record<'body' | 'clothing' | 'hair', Texture[][]>;
+  private readonly sprites = { body: new Sprite(), clothing: new Sprite(), hair: new Sprite() };
   private pose = '';
   private nameTag: Text | null = null;
 
   constructor(
     private readonly world: World,
     hairColor: number,
+    clothingColor: number = DEFAULT_CLOTHING_COLOR,
   ) {
     super({ label: 'player' });
-    this.sheets = { body: world.body, hair: world.hair };
+    this.sheets = { body: world.body, clothing: world.clothing, hair: world.hair };
     this.setHair(hairColor);
+    this.setClothing(clothingColor);
     this.setPose('down', IDLE);
   }
 
   setHair(color: number): void {
     this.sprites.hair.tint = hairTint(color); // tint the hair sprite only, never the container
+  }
+
+  /** Same grey art and tint rule as hair, so the same function gives the exact colour. */
+  setClothing(color: number): void {
+    this.sprites.clothing.tint = hairTint(color);
   }
 
   /** Name above the head. Drawn at 4x so it stays sharp when the camera zooms in. */
@@ -56,7 +64,7 @@ export class PlayerSprite extends Container {
     const row = DIRECTIONS.indexOf(dir);
     this.removeChildren();
     for (const layer of this.world.layout.directions[dir].order) {
-      if (layer !== 'body' && layer !== 'hair') continue; // weapon layer is not equipped
+      if (layer === 'weapon') continue; // weapon layer is not equipped
       const sprite = this.sprites[layer];
       sprite.texture = this.sheets[layer][row]?.[col] ?? sprite.texture;
       this.addChild(sprite);

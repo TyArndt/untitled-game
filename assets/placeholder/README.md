@@ -60,6 +60,7 @@ Monsters (cols 3-5, three frames each, cycle 0 1 2 1):
 The player block is also saved as two layers in the same 3x4 layout (96x128):
 
 - `player_body.png`: skin, tunic, pants, boots.
+- `player_clothing.png`: clothing (torso and sleeves) only, in grey. Tint it in the engine like hair. Draws between body and hair.
 - `player_hair.png`: hair only, in grey. Tint it in the engine for hair color. Two more styles, same grid: `player_hair_short.png`, `player_hair_ponytail.png` (preview: `hair_preview.png`).
 
 Later layers (armor, hats) should use the same 3x4 layout and draw on top in order: body, clothing, hair.

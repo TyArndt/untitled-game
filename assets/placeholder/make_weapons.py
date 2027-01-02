@@ -10,7 +10,7 @@ Reuses the palette and the arm pose math of make_placeholder.py. Does not change
 import json, os
 from PIL import Image
 from make_placeholder import (HERE, S, CLEAR, rgb, WOOD, WOOD2, WOOD3, STONE, STONE3,
-                              YELLOW, BLUE, TUNIC2, FOAM)
+                              YELLOW, BLUE, TUNIC, TUNIC2, FOAM)
 
 DIRS = ("down", "left", "right", "up")
 # Weapon art is 6 px wide. The 2 px shaft sits in columns 2-3, so GRIP_COL = 2.
@@ -28,7 +28,18 @@ STAFF = (["..BB..", ".BFBB.", "GBBBbG", ".GbbG.", "..Ww.."] + ["..Ww.."] * 17 + 
 WEAPONS = {"dagger": DAGGER, "sword": SWORD, "stick": STICK, "staff": STAFF}
 
 # Draw order per direction, bottom to top. The weapon is in the near hand, so it is in front.
-ORDER = {d: ["body", "hair", "weapon"] for d in DIRS}
+ORDER = {d: ["body", "clothing", "hair", "weapon"] for d in DIRS}
+
+
+def tint(im, color):
+    """Preview only: the client's tint for a grey layer (colour * 255 / 200 per channel, then multiply)."""
+    k = [min(255, c * 255 // 200) for c in color[:3]]
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            p = im.getpixel((x, y))
+            if p[3]: out.putpixel((x, y), tuple(p[i] * k[i] // 255 for i in range(3)) + (255,))
+    return out
 
 
 def hand(direction, frame):
@@ -60,7 +71,7 @@ def weapon_frame(art, direction, frame):
 
 
 def main():
-    from make_placeholder import player_frame
+    from make_placeholder import player_frame, clothing_layer
     layers = {}
     for name, art in WEAPONS.items():
         sheet = Image.new("RGBA", (3 * S, 4 * S), CLEAR)
@@ -91,7 +102,7 @@ def main():
         for r, dn in enumerate(DIRS):
             for f in range(3):
                 body, hair = player_frame(dn, f)
-                parts = {"body": body, "hair": hair,
+                parts = {"body": body, "clothing": tint(clothing_layer(body), TUNIC), "hair": hair,
                          "weapon": layers[name].crop((f * S, r * S, f * S + S, r * S + S))}
                 cell = Image.new("RGBA", (S, S), CLEAR)
                 for p in ORDER[dn]:

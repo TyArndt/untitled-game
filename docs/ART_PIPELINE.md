@@ -17,6 +17,7 @@ Paths are relative to `assets/placeholder/`. "Game" means the client is meant to
 | `sample_map.tmj` | Game (sample) | 20x15 tiles = 640x480 px | n/a | Tiled map with the 4 layers. Uses `tileset.tsj` |
 | `sprites.png` | Game (not loaded yet) | 192x128 | 6 cols x 4 rows, 32x32 | Player (cols 0-2, body+hair baked, grey hair) and monsters (cols 3-5) |
 | `player_body.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Body layer: skin, tunic, pants, boots |
+| `player_clothing.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Clothing only (torso and sleeves), grey (`#c8c8c8` and `#9a9a9a`). Tint in engine like hair. Sits exactly on the body's tunic |
 | `player_hair.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair only, grey (`#c8c8c8` and `#9a9a9a`). Tint in engine |
 | `player_hair_short.png` | Game (not loaded yet) | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 1 (short, spiky fringe). Same grid, grey and tint rule as `player_hair.png` |
 | `player_hair_ponytail.png` | Game (not loaded yet) | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 2 (ponytail, swings with the step). Same grid and tint rule |
@@ -207,12 +208,12 @@ Draw order, bottom to top, is the same for all four directions today:
 
 | Direction | `order` |
 |---|---|
-| down | body, hair, weapon |
-| left | body, hair, weapon |
-| right | body, hair, weapon |
-| up | body, hair, weapon |
+| down | body, clothing, hair, weapon |
+| left | body, clothing, hair, weapon |
+| right | body, clothing, hair, weapon |
+| up | body, clothing, hair, weapon |
 
-The weapon is in the near hand, so it is in front of the hair. Read the order from the JSON per direction, do not hard-code it, because it is allowed to change later. A future clothing layer goes between body and hair (body, clothing, hair, weapon), per `README.md`.
+The weapon is in the near hand, so it is in front of the hair. Read the order from the JSON per direction, do not hard-code it, because it is allowed to change later.
 
 `hand_anchor` is `[x, y]` in frame pixels (0-31, origin top-left of the frame) for walk frames 0 / 1 / 2. The weapon art is already placed on it. Use the anchor for effects or for a new item layer, not to position weapons.
 
@@ -318,7 +319,7 @@ Effects at the hand: position in the character container at `layout.directions[d
 - Tint the hair sprite only. Never tint the container, since that would tint body and weapon.
 
 Hair styles: the style is the file. Load `player_hair.png` (0), `player_hair_short.png` (1) or `player_hair_ponytail.png` (2) as the hair sheet. All three share the grid, the frame order, the 1px walk bob and the two greys, so the tint rule is the same and nothing else changes. The ponytail reaches out to x 3-29, inside the frame. Walk cycle check (body and all hair sheets): frames 0 and 2 sit 1px lower than frame 1 in every direction, the hair top follows the head, and nothing leaves the 32x32 frame. `hair_preview.png` shows every style, direction and frame.
-Clothing colour (GDD section 4 says players pick hair AND clothing colours): the body sheet has fixed colours, so there is no tint layer for clothes yet. Add one as described in 3.5.
+Clothing colour (GDD section 4 says players pick hair AND clothing colours): `player_clothing.png` is the tint layer. It uses the same two greys, so the client tints it with the same `hairTint()` rule (`PlayerSprite.setClothing()`). The body sheet still has its blue tunic under it, and the clothing layer covers it fully. The default is `DEFAULT_CLOTHING_COLOR` (`0x4f9fe8`). Limit: the tint caps at 255 per channel, so a colour channel above 200 (for example the 0xe8 in the default) shows as 200 on the main grey. The sheet is built from the body's tunic pixels (`clothing_layer()` in `make_placeholder.py`), so it follows the body pose and bob by construction.
 
 ### 3.5 Adding a weapon or other equipment layer
 
@@ -411,7 +412,7 @@ const FIREBALL = [0, 1, 2, 1], ICICLE = [4, 5, 6, 5], HEAL = [8, 9, 10, 11], POI
 - Only the right hand holds a weapon. The hand anchor is per walk frame, not per action.
 - Player has one walk animation (idle is frame 1). No run, sit or other poses.
 - Hair has three styles (0 = `player_hair.png`, 1 = `player_hair_short.png`, 2 = `player_hair_ponytail.png`), with tint as the colour choice. `sprites.png` has the style-0 grey hair baked into the player block, so use the separate layers when the player's hair style or colour matters.
-- Body has fixed colours. There is no clothing tint layer yet (see 3.5).
+- Clothing is only the tunic (torso and sleeves). Pants and boots have fixed colours (see 3.4).
 - The slime has only a front view. Wolf and boar face right only (flip for left). No up or down views for wolf and boar.
 - Tile `type` names are labels only. Collision comes from map `objects` rectangles. The roof tile (id 12) is not used in the sample map.
 - `sample_map.tmj` is a test map: 20x15 tiles, 18 collision rectangles.
@@ -424,7 +425,7 @@ Needs Python 3 and Pillow (`pip install pillow`). Run from `assets/placeholder/`
 
 | Command | Writes | Notes |
 |---|---|---|
-| `python make_placeholder.py` | `tileset.png`, `tileset.tsj`, `tileset_preview.png`, `sample_map.tmj`, `sprites.png`, `player_body.png`, `player_hair.png`, `player_hair_short.png`, `player_hair_ponytail.png`, `hair_preview.png`, `sprites_preview.png` | Also prints the tile list. Overwrites `sample_map.tmj` |
+| `python make_placeholder.py` | `tileset.png`, `tileset.tsj`, `tileset_preview.png`, `sample_map.tmj`, `sprites.png`, `player_body.png`, `player_hair.png`, `player_hair_short.png`, `player_hair_ponytail.png`, `player_clothing.png`, `hair_preview.png`, `sprites_preview.png` | Also prints the tile list. Overwrites `sample_map.tmj` |
 | `python make_spells.py` | `spells.png`, `spells_preview.png` | Imports the palette from `make_placeholder.py` and changes none of its output |
 | `python make_weapons.py` | `weapon_dagger.png`, `weapon_sword.png`, `weapon_stick.png`, `weapon_staff.png`, `weapons_layout.json`, `weapons_preview.png` | Imports the palette and the pose from `make_placeholder.py`. Hand positions must mirror `player_frame()`, so if the body pose changes, update `hand()` in `make_weapons.py` |
 
