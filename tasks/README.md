@@ -7,7 +7,7 @@ One file per roadmap task (GDD section 17). Copy `_TEMPLATE.md` for new tasks. B
 | [T01](T01-monorepo-scaffold-and-tooling.md) | Monorepo scaffold and tooling | done | unassigned | none |
 | [T02](T02-rendering-offline-movement-and-input-des.md) | Rendering, offline movement, and input (desktop and mobile) | done | unassigned | T01 |
 | [T03](T03-serverauthoritative-movement.md) | Server-authoritative movement | done | unassigned | T02 |
-| [T04](T04-see-other-players.md) | See other players | doing | unassigned | T03 |
+| [T04](T04-see-other-players.md) | See other players | done | unassigned | T03 |
 | [T05](T05-chat.md) | Chat | todo | unassigned | T04 |
 | [T06](T06-accounts-characters-and-persistence.md) | Accounts, characters, and persistence | todo | unassigned | T03 |
 | [T07](T07-deployment-and-first-playtest.md) | Deployment and first playtest | todo | unassigned | T05, T06 |
