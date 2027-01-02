@@ -207,6 +207,21 @@ describe('seeing other players', () => {
     c.ws.close();
   });
 
+  it('carries local chat between two clients and drops a forged sender', async () => {
+    const a = connect();
+    const welcomeA = await a.until((m) => m.type === 'welcome');
+    const b = connect();
+    await b.until((m) => m.type === 'welcome');
+    if (welcomeA.type !== 'welcome') throw new Error('unreachable');
+    a.send(JSON.stringify({ type: 'chat', channel: 'local', text: 'x', from: 'Admin' })); // dropped
+    a.send({ type: 'chat', channel: 'local', text: ' hello ' });
+    const heard = await b.until((m) => m.type === 'chat');
+    expect(heard).toEqual({ type: 'chat', channel: 'local', from: welcomeA.name, text: 'hello' });
+    expect(b.messages.filter((m) => m.type === 'chat')).toHaveLength(1);
+    a.ws.close();
+    b.ws.close();
+  });
+
   it('keeps a player out of sight until it walks into the neighbouring chunks', async () => {
     const a = connect();
     await a.until((m) => m.type === 'welcome');

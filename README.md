@@ -31,6 +31,8 @@ The browser opens `/ws` on the client port. Vite forwards it to the server conta
 
 Other players: open the client in two tabs and each sees the other walk. A player sees others in its own chunk and the 8 around it (CHUNK_SIZE, default 16 tiles), and gets only changes each tick. Players can share a tile. Each guest gets a random Guest-NNNN name and hair colour. Load test: `docker compose run --rm server pnpm --filter @game/server bots -- 50 60` (50 bots for 60 s).
 
+Chat: press Enter, type, and press Enter to send. Plain text is local chat (players within `CHAT_LOCAL_RADIUS` tiles), `/z text` is zone chat, and `/w name text` whispers one player. The server cleans and rate limits every message (`CHAT_RATE_PER_SEC`, `CHAT_BURST`). See GDD section 16.
+
 ## Shared package
 
 `@game/shared` has a `source` export condition that points at `src/`. Vite and Vitest use it, so the client needs no shared build in dev. `pnpm build` still builds `dist/` (shared is built first). The server will use `dist/` in production and `tsx --conditions=source` in dev.
