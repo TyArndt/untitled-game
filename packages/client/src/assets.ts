@@ -10,7 +10,7 @@ import {
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import { ASSET_BASE, MAP_FILE } from './config.js';
 
-type Layer = 'body' | 'hair' | 'weapon';
+type Layer = 'body' | 'clothing' | 'hair' | 'weapon';
 
 interface CharacterLayout {
   directions: Record<Direction, { order: Layer[] }>;
@@ -22,6 +22,7 @@ export interface World {
   tiles: Texture[];
   /** Player sheets as [row][col] frames, rows in DIRECTIONS order. */
   body: Texture[][];
+  clothing: Texture[][];
   hair: Texture[][];
   layout: CharacterLayout;
 }
@@ -63,9 +64,10 @@ export async function loadWorld(): Promise<World> {
   const tsUrl = new URL(map.tilesetSource, mapUrl);
   const tileset = parseTileset(await fetchJson(tsUrl.href));
 
-  const [sheet, body, hair, layout] = await Promise.all([
+  const [sheet, body, clothing, hair, layout] = await Promise.all([
     loadTexture(new URL(tileset.image, tsUrl).href),
     loadTexture(new URL('player_body.png', mapUrl).href),
+    loadTexture(new URL('player_clothing.png', mapUrl).href),
     loadTexture(new URL('player_hair.png', mapUrl).href),
     fetchJson(new URL('weapons_layout.json', mapUrl).href) as Promise<CharacterLayout>,
   ]);
@@ -82,6 +84,7 @@ export async function loadWorld(): Promise<World> {
     map,
     tiles,
     body: cutSheet(body, map.tileWidth),
+    clothing: cutSheet(clothing, map.tileWidth),
     hair: cutSheet(hair, map.tileWidth),
     layout,
   };

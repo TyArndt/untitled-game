@@ -17,3 +17,6 @@ export const OVERHEAD_LAYER = 'overhead';
 
 /** Player hair colour (exact main colour, see docs/ART_PIPELINE.md 3.4). */
 export const DEFAULT_HAIR_COLOR = 0xd9a441;
+
+/** Player clothing colour, same tint rule as hair. The default matches the old blue tunic. */
+export const DEFAULT_CLOTHING_COLOR = 0x4f9fe8;

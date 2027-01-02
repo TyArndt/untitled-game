@@ -994,6 +994,22 @@ TUNIC, TUNIC2, PANTS, BOOT = rgb("#4f9fe8"), rgb("#3a7fc4"), rgb("#6b5a8e"), rgb
 HAIR, HAIR2 = rgb("#c8c8c8"), rgb("#9a9a9a")   # grey: tint in engine
 
 
+# Clothing layer: the body pixels that are tunic (torso and sleeves), repainted in the hair greys.
+# Same pose as the body by construction, so it covers the blue tunic exactly and tints like hair.
+CLOTHING_GREY = {TUNIC[:3]: HAIR, TUNIC2[:3]: HAIR2}
+
+
+def clothing_layer(body):
+    """Grey clothing layer for a body sheet: tunic pixels only, everything else transparent."""
+    out = Image.new("RGBA", body.size, CLEAR)
+    for y in range(body.height):
+        for x in range(body.width):
+            px = body.getpixel((x, y))
+            if px[3] == 255 and px[:3] in CLOTHING_GREY:
+                out.putpixel((x, y), CLOTHING_GREY[px[:3]])
+    return out
+
+
 # Extra hair styles, same grid and grey tint rule as player_hair.png. Style 0 is the original.
 HAIR_STYLES = {0: "player_hair.png", 1: "player_hair_short.png", 2: "player_hair_ponytail.png"}
 
@@ -1161,6 +1177,7 @@ def write_sprites():
         sheet.alpha_composite(boar_frame(f), ((3 + f) * S, 2 * S))
     sheet.save(os.path.join(HERE, "sprites.png"))
     bodyl.save(os.path.join(HERE, "player_body.png")); hairl.save(os.path.join(HERE, "player_hair.png"))
+    clothing_layer(bodyl).save(os.path.join(HERE, "player_clothing.png"))
     write_hair_styles(bodyl)
     prev = Image.new("RGBA", sheet.size, rgb("#8fd0a0")); prev.alpha_composite(sheet)
     prev.resize((sheet.width * 4, sheet.height * 4), Image.NEAREST).save(os.path.join(HERE, "sprites_preview.png"))
