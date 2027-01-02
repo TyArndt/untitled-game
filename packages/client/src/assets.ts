@@ -22,6 +22,8 @@ export interface World {
   tiles: Texture[];
   /** Player sheets as [row][col] frames, rows in DIRECTIONS order. */
   body: Texture[][];
+  /** NPC sheets by sprite id, each as [row][col] frames like `body`. */
+  npcSheets: Map<string, Texture[][]>;
   clothing: Texture[][];
   hair: Texture[][];
   layout: CharacterLayout;
@@ -72,6 +74,15 @@ export async function loadWorld(): Promise<World> {
     fetchJson(new URL('weapons_layout.json', mapUrl).href) as Promise<CharacterLayout>,
   ]);
 
+  // One sheet per distinct sprite id the map names. The parser limits ids to [a-z0-9_].
+  const npcSheets = new Map<string, Texture[][]>();
+  await Promise.all(
+    [...new Set(map.npcs.map((n) => n.sprite))].map(async (id) => {
+      const tex = await loadTexture(new URL(`npc_${id}.png`, mapUrl).href);
+      npcSheets.set(id, cutSheet(tex, map.tileWidth));
+    }),
+  );
+
   const tiles: Texture[] = [];
   for (let id = 0; id < tileset.tileCount; id++) {
     const r = tileSourceRect(tileset, id);
@@ -84,6 +95,7 @@ export async function loadWorld(): Promise<World> {
     map,
     tiles,
     body: cutSheet(body, map.tileWidth),
+    npcSheets,
     clothing: cutSheet(clothing, map.tileWidth),
     hair: cutSheet(hair, map.tileWidth),
     layout,

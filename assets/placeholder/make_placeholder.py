@@ -975,14 +975,23 @@ def write_map(tiles):
                 "x": 0, "y": 0, "opacity": 1, "visible": True, "data": [v for row in data for v in row]}
     objs = [{"id": i + 1, "name": "", "type": "collision", "x": x * S, "y": y * S,
              "width": w * S, "height": h * S, "rotation": 0, "visible": True} for i, (x, y, w, h) in enumerate(boxes)]
+    # NPCs: one object per NPC on the `npcs` layer. `sprite` names the sheet npc_<sprite>.png (make_npcs.py).
+    # Tile positions are on open ground near the road. Not blocking yet (no collision), see ART_PIPELINE 2.2.
+    npcs = [{"id": len(objs) + i + 1, "name": sprite, "type": "npc", "x": x * S, "y": y * S,
+             "width": S, "height": S, "rotation": 0, "visible": True,
+             "properties": [{"name": "sprite", "type": "string", "value": sprite}]}
+            for i, (sprite, x, y) in enumerate((("shopkeeper", 8, 8), ("quest_giver", 10, 8),
+                                                ("trainer", 3, 11), ("villager", 13, 10)))]
     m = {"type": "map", "version": "1.10", "tiledversion": "1.10.2", "orientation": "orthogonal",
          "renderorder": "right-down", "width": W, "height": H, "tilewidth": S, "tileheight": S,
-         "infinite": False, "nextlayerid": 5, "nextobjectid": len(objs) + 1,
+         "infinite": False, "nextlayerid": 6, "nextobjectid": len(objs) + len(npcs) + 1,
          "tilesets": [{"firstgid": 1, "source": "tileset.tsj"}],
          "layers": [tl(1, "ground", ground), tl(2, "decoration", deco),
                     {"id": 3, "name": "objects", "type": "objectgroup", "draworder": "topdown",
                      "x": 0, "y": 0, "opacity": 1, "visible": True, "objects": objs},
-                    tl(4, "overhead", over)]}
+                    tl(4, "overhead", over),
+                    {"id": 5, "name": "npcs", "type": "objectgroup", "draworder": "topdown",
+                     "x": 0, "y": 0, "opacity": 1, "visible": True, "objects": npcs}]}
     with open(os.path.join(HERE, "sample_map.tmj"), "w") as f:
         json.dump(m, f, indent=1)
     return m, ground, deco, over
