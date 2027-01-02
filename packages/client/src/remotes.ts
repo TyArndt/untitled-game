@@ -24,7 +24,7 @@ export class Remotes {
 
   spawn(s: PlayerSpawn): void {
     this.despawn(s.id);
-    const sprite = new PlayerSprite(this.world, s.hair);
+    const sprite = new PlayerSprite(this.world, s.hair, s.clothing);
     sprite.setName(s.name);
     this.layer.addChild(sprite);
     this.all.set(s.id, { sprite, slide: new Slide({ x: s.x, y: s.y }, s.facing) });

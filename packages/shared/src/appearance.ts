@@ -12,6 +12,19 @@ export const HAIR_PALETTE = [
   0xfffaf0, // white
 ] as const;
 
+/** Clothing colours a player can pick. The default (first) matches the old blue tunic. */
+export const CLOTHING_PALETTE = [
+  0x4f9fe8, // blue
+  0xe8554e, // red
+  0x3fa85a, // green
+  0xd9a441, // gold
+  0x9b6bd1, // purple
+  0xff8fb8, // pink
+  0xf08a3c, // orange
+  0x3b2f3f, // ink
+  0xfffaf0, // white
+] as const;
+
 /** Longest display name the protocol accepts. */
 export const MAX_NAME_LENGTH = 24;
 

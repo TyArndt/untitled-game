@@ -8,6 +8,7 @@ Start with the root [`README.md`](../README.md): how to start, stop and test the
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | [`../README.md`](../README.md)                                                 | Start, URLs, controls, commands, adding a dependency, stop.                               |
 | [`GDD.md`](GDD.md)                                                             | Game design, tech design, decision log (section 16) and the 23-task roadmap (section 17). |
+| [`ACCOUNTS.md`](ACCOUNTS.md)                                                   | Accounts, login, characters, saving, migrations.                                          |
 | [`PROTOCOL.md`](PROTOCOL.md)                                                   | WebSocket messages: direction, fields, limits, connection rules.                          |
 | [`CONFIG.md`](CONFIG.md)                                                       | Every environment variable: default, range, meaning.                                      |
 | [`ARCHITECTURE_REVIEW.md`](ARCHITECTURE_REVIEW.md)                             | Review of architecture, security and hosting cost, written when only Task 1 was built.    |

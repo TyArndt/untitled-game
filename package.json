@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "pnpm -r build",
+    "migrate": "pnpm --filter @game/server migrate",
     "test": "pnpm -r test",
     "lint": "eslint .",
     "format": "prettier --write .",
