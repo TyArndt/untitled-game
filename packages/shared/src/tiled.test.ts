@@ -44,6 +44,20 @@ describe('sample map', () => {
     expect(open).not.toBeNull();
   });
 
+  it('reads NPC placements from the npcs layer', () => {
+    expect(map.npcs.map((n) => n.sprite)).toEqual(['shopkeeper', 'quest_giver', 'trainer', 'villager']);
+    expect(map.npcs[0]).toEqual({ name: 'shopkeeper', sprite: 'shopkeeper', x: 8, y: 8 });
+    expect(map.collision).toHaveLength(18); // NPC objects are not collision
+  });
+
+  it('rejects an NPC with a bad sprite id', () => {
+    const bad = JSON.parse(JSON.stringify(read('sample_map.tmj'))) as {
+      layers: { objects?: { type: string; properties?: { value: string }[] }[] }[];
+    };
+    bad.layers[4]!.objects![0]!.properties![0]!.value = '../x';
+    expect(() => parseTiledMap(bad)).toThrow(/sprite/);
+  });
+
   it('maps GIDs to tile ids and ignores flip flags', () => {
     expect(gidToTileId(0)).toBe(-1);
     expect(gidToTileId(1)).toBe(0);

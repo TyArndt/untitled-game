@@ -9,8 +9,8 @@
  "tilewidth": 32,
  "tileheight": 32,
  "infinite": false,
- "nextlayerid": 5,
- "nextobjectid": 19,
+ "nextlayerid": 6,
+ "nextobjectid": 23,
  "tilesets": [
   {
    "firstgid": 1,
@@ -1165,6 +1165,90 @@
     0,
     0,
     0
+   ]
+  },
+  {
+   "id": 5,
+   "name": "npcs",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 19,
+     "name": "shopkeeper",
+     "type": "npc",
+     "x": 256,
+     "y": 256,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "shopkeeper"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "quest_giver",
+     "type": "npc",
+     "x": 320,
+     "y": 256,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "quest_giver"
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "trainer",
+     "type": "npc",
+     "x": 96,
+     "y": 352,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "trainer"
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "villager",
+     "type": "npc",
+     "x": 416,
+     "y": 320,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "villager"
+      }
+     ]
+    }
    ]
   }
  ]

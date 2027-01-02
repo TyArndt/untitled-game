@@ -25,6 +25,20 @@ export interface TileLayer {
   data: number[];
 }
 
+/** An NPC placed on an object layer (object `type` or `class` `npc`). */
+export interface NpcPlacement {
+  /** Object name. */
+  name: string;
+  /** Sprite id from the object's `sprite` property. The sheet is `npc_<sprite>.png`. */
+  sprite: string;
+  /** Tile position. */
+  x: number;
+  y: number;
+}
+
+/** Sprite ids become file names, so keep them to lowercase letters, digits and underscores. */
+const SPRITE_ID = /^[a-z0-9_]+$/;
+
 export interface GameMap {
   width: number;
   height: number;
@@ -37,6 +51,8 @@ export interface GameMap {
   tileLayers: TileLayer[];
   /** Collision rectangles in pixels, from object layers. */
   collision: PixelRect[];
+  /** NPC placements from object layers. */
+  npcs: NpcPlacement[];
 }
 
 type Obj = Record<string, unknown>;
@@ -105,6 +121,7 @@ export function parseTiledMap(json: unknown): GameMap {
 
   const tileLayers: TileLayer[] = [];
   const collision: PixelRect[] = [];
+  const npcs: NpcPlacement[] = [];
   for (const raw of o.layers) {
     const layer = obj(raw, 'map layer');
     const name = str(layer, 'name', 'map layer');
@@ -121,6 +138,21 @@ export function parseTiledMap(json: unknown): GameMap {
     } else if (layer.type === 'objectgroup' && Array.isArray(layer.objects)) {
       for (const rawObj of layer.objects) {
         const ob = obj(rawObj, `layer "${name}" object`);
+        if (ob.type === 'npc' || ob.class === 'npc') {
+          const what = `layer "${name}" npc`;
+          const props = Array.isArray(ob.properties) ? ob.properties : [];
+          const sprite = props
+            .map((p) => obj(p, `${what} property`))
+            .find((p) => p.name === 'sprite')?.value;
+          if (typeof sprite !== 'string' || !SPRITE_ID.test(sprite)) {
+            throw new Error(`${what}: "sprite" property must match ${SPRITE_ID}`);
+          }
+          const x = Math.floor(num(ob, 'x', what) / tileWidth);
+          const y = Math.floor(num(ob, 'y', what) / tileHeight);
+          if (x >= width || y >= height) throw new Error(`${what}: outside the map`);
+          npcs.push({ name: str(ob, 'name', what), sprite, x, y });
+          continue;
+        }
         if (ob.type !== 'collision' && ob.class !== 'collision') continue;
         collision.push({
           x: num(ob, 'x', 'collision object', -Infinity),
@@ -141,5 +173,6 @@ export function parseTiledMap(json: unknown): GameMap {
     firstGid: num(ts, 'firstgid', 'map tileset', 1),
     tileLayers,
     collision,
+    npcs,
   };
 }

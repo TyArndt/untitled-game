@@ -21,6 +21,8 @@ Paths are relative to `assets/placeholder/`. "Game" means the client is meant to
 | `player_hair.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | Hair only, grey (`#c8c8c8` and `#9a9a9a`). Tint in engine |
 | `player_hair_short.png` | Game (not loaded yet) | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 1 (short, spiky fringe). Same grid, grey and tint rule as `player_hair.png` |
 | `player_hair_ponytail.png` | Game (not loaded yet) | 96x128 | 3 cols x 4 rows, 32x32 | Hair style 2 (ponytail, swings with the step). Same grid and tint rule |
+| `npc_shopkeeper.png`, `npc_quest_giver.png`, `npc_trainer.png`, `npc_villager.png` | Game | 96x128 | 3 cols x 4 rows, 32x32 | NPC sheets, body and hair in one (see 3.6). Loaded for each sprite id in the map's `npcs` layer |
+| `npc_preview.png` | Tool | 1152x384 | 3x, 12 cols x 4 rows | Human preview of the four NPCs |
 | `hair_preview.png` | Tool | 1152x288 | 3x, 12 cols x 3 rows | Human preview: body + hair, one row per style (0 base, 1 short, 2 ponytail), 4 directions x 3 walk frames |
 | `weapon_dagger.png` | Game (not loaded yet) | 96x128 | 3 x 4, 32x32 | Weapon layer, already placed in the hand |
 | `weapon_sword.png` | Game (not loaded yet) | 96x128 | 3 x 4, 32x32 | Same |
@@ -141,6 +143,7 @@ Orthogonal, `renderorder` `right-down`, 20x15 tiles of 32x32, not infinite, one 
 | 2 | `decoration` | tilelayer | Overlays and buildings (GIDs 12-31 used, 0 = empty) | Draw above ground, below characters |
 | 3 | `objects` | objectgroup | 18 rectangles, `type` = `collision` | Not drawn. Feed the collision grid |
 | 4 | `overhead` | tilelayer | Tree canopies (GID 18 = id 17) | Draw above characters and monsters |
+| 5 | `npcs` | objectgroup | 4 objects, `type` = `npc`, property `sprite` | Not drawn as a layer. One standing NPC sprite each (see 3.6) |
 
 Draw stack, bottom to top: `ground`, `decoration`, characters / monsters / spell effects, `overhead`.
 
@@ -149,6 +152,8 @@ Tile layer `data` is a flat row-major array of GIDs (`index = y * width + x`). C
 Collision is NOT a tile property. It is rectangles in the `objects` layer: `x`, `y`, `width`, `height` in pixels, all multiples of 32 in the sample. Turn each into blocked tiles: for `tx` from `x/32` to `(x+width)/32 - 1` and `ty` from `y/32` to `(y+height)/32 - 1`, mark `(tx, ty)` blocked. The same grid is what `packages/shared` collision and A* should read (GDD section 13). Only rectangles with `type` `collision` count.
 
 Example reading of the sample: the rectangle `x 416, y 96, w 160, h 128` blocks tiles x 13-17, y 3-6. Tree trunks are single 32x32 rectangles. The canopy sits one tile above on `overhead`, so the player walks behind it.
+
+NPC objects (`npcs` layer): `name`, `x`, `y` (top-left in pixels, a multiple of 32, so tile = `x / 32`) and a string property `sprite`. `parseTiledMap()` returns them as `map.npcs` (`{ name, sprite, x, y }` in tiles). `sprite` must match `[a-z0-9_]+` because it becomes the file name `npc_<sprite>.png`. NPC objects are not collision: a player can walk through an NPC until the content pipeline adds blocking.
 
 ### 2.3 Loading sketch
 
@@ -339,6 +344,19 @@ New equipment layer (armor, clothes, hat):
 
 GDD section 17 lists "equipment sprite layers" as out of scope for alpha. The pipeline supports them; only art and the layer list are missing.
 
+### 3.6 NPC sprites (`npc_<id>.png`)
+
+Four sheets, built by `make_npcs.py`. Each is 96x128: 3 columns x 4 rows of 32x32 frames, rows down, left, right, up, columns walk frames 0 / 1 / 2 (idle = column 1). Each is the player pose with its own colours and hair style, so the pose and the 1px bob on frames 0 and 2 match `player_body.png`. Body and hair are in one sheet (no tint layers). The sprite id is the file suffix and is the value the NPC entry in `content/` uses as `sprite`.
+
+| Sprite id | File | Look | Suggested role |
+|---|---|---|---|
+| `shopkeeper` | `npc_shopkeeper.png` | Gold tunic, brown hair (style 0) | Shopkeeper |
+| `quest_giver` | `npc_quest_giver.png` | Purple tunic, white hair (style 1, short) | Quest giver |
+| `trainer` | `npc_trainer.png` | Red tunic, dark hair (style 2, ponytail) | Trainer |
+| `villager` | `npc_villager.png` | Green tunic, red hair (style 0) | Flavor NPC |
+
+Roles are only a suggestion: any NPC can use any look. The client (`npcs.ts`) loads `npc_<sprite>.png` for each sprite id in `map.npcs`, and draws the idle frame (row down, column 1) at the object's tile, sorted by y with the players. NPCs do not walk yet, so only the idle frame is used. Add a look: add an entry to `NPCS` in `make_npcs.py`, run it, and add a row here.
+
 ## 4. Monsters (`sprites.png`)
 
 `sprites.png` is 192x128: 6 columns x 4 rows of 32x32. Frame index = `row * 6 + col`. Pixel rectangle: `x = col * 32`, `y = row * 32`. Monsters use columns 3-5. Animation cycle for all three: 0, 1, 2, 1 (frame order within the three).
@@ -427,6 +445,7 @@ Needs Python 3 and Pillow (`pip install pillow`). Run from `assets/placeholder/`
 |---|---|---|
 | `python make_placeholder.py` | `tileset.png`, `tileset.tsj`, `tileset_preview.png`, `sample_map.tmj`, `sprites.png`, `player_body.png`, `player_hair.png`, `player_hair_short.png`, `player_hair_ponytail.png`, `player_clothing.png`, `hair_preview.png`, `sprites_preview.png` | Also prints the tile list. Overwrites `sample_map.tmj` |
 | `python make_spells.py` | `spells.png`, `spells_preview.png` | Imports the palette from `make_placeholder.py` and changes none of its output |
+| `python make_npcs.py` | `npc_shopkeeper.png`, `npc_quest_giver.png`, `npc_trainer.png`, `npc_villager.png`, `npc_preview.png` | Imports the palette and `player_frame()` from `make_placeholder.py` and changes none of its output |
 | `python make_weapons.py` | `weapon_dagger.png`, `weapon_sword.png`, `weapon_stick.png`, `weapon_staff.png`, `weapons_layout.json`, `weapons_preview.png` | Imports the palette and the pose from `make_placeholder.py`. Hand positions must mirror `player_frame()`, so if the body pose changes, update `hand()` in `make_weapons.py` |
 
 The scripts are deterministic (the tile noise uses `random.Random(11)`). Re-running them gives the same files. After a rebuild, run `git status` to see which files changed.

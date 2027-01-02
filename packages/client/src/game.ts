@@ -7,6 +7,7 @@ import { DEFAULT_HAIR_COLOR, FALLBACK_TICK_MS, wsUrl } from './config.js';
 import { HoldIntent } from './hold-intent.js';
 import { Input } from './input.js';
 import { Connection, type Status } from './net.js';
+import { addNpcs } from './npcs.js';
 import { PathOverlay } from './path-overlay.js';
 import { overlayPoints } from './path-points.js';
 import { PlayerSprite } from './player.js';
@@ -44,6 +45,7 @@ export async function startGame(host: HTMLElement, pad: HTMLElement | null): Pro
   // Characters sort by their y, so one standing lower is drawn in front.
   const characters = new Container({ label: 'characters', sortableChildren: true });
   const remotes = new Remotes(world, characters);
+  addNpcs(world, characters);
   characters.addChild(player);
   view.addChild(below, overlay, characters, above);
   app.stage.addChild(view);
