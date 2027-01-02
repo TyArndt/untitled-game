@@ -1,0 +1,28 @@
+# The only public entry. DOMAIN comes from .env. Caddy gets and renews the HTTPS certificate by
+# itself (Let's Encrypt). For DOMAIN=localhost it makes a local certificate instead.
+# /ws (WebSocket, served as wss) and /api go to the game server, which is not reachable otherwise.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		-Server
+	}
+
+	# Caddy replaces any X-Forwarded-For sent by the client, so the server (TRUST_PROXY=true)
+	# sees the real client address as the last entry.
+	@game path /ws /api/*
+	handle @game {
+		reverse_proxy server:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

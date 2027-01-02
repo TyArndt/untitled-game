@@ -26,7 +26,8 @@ The full design is in `docs/GDD.md`. Read it before starting work, and update it
 - Done: the GDD (`docs/GDD.md`) and this file. Task 1 (monorepo scaffold, tooling, Docker dev environment; see `README.md`), Task 2 (rendering, offline movement, input) and Task 3 (server-authoritative movement over a WebSocket: zod protocol in shared, Origin check, size cap, rate limit, heartbeat, reconnect; see GDD section 16) and Task 4 (see other players: chunk interest management, per-tick delta messages; players may share a tile) and Task 5 (chat) and Task 6 (accounts with username and password, one character per account saved in PostgreSQL, login token sent in the first WebSocket message, position saved every 15 s and on disconnect; see `docs/ACCOUNTS.md`).
 - Dev environment: only Git and Docker Desktop are needed. Node 26, pnpm 10 and PostgreSQL run in containers. Local Node is optional (editor only).
 - Everything runs in Docker containers (Node 26, server, client, PostgreSQL) via `docker compose up`. Docker Desktop 29.10.2 and Compose 5.8.1 are installed (WSL2). `docker` is not on PATH in some shells; use `C:\Users\tyarn\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe`.
-- Next: Task 7 (deployment and first playtest) and Task 8 (zones).
+- Production prep (Task 7, host not chosen): `docker-compose.prod.yml` (Caddy, server, Postgres, nightly backup), `Dockerfile.prod`, `.env.prod.example`, `docs/DEPLOY.md`. Proven locally; the real server, DNS, certificate, off-server backups and the first playtest are still to do.
+- Next: Task 8 (zones), and Task 7's real-server steps once the owner picks a host.
 - Open items: auction opening bid, consignment global versus per town, chest counts, more monsters, bosses, events, items, and audio.
 
 ## Hosting notes

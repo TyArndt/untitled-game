@@ -1,0 +1,74 @@
+# Production images. Build from the repo root:  docker compose -f docker-compose.prod.yml build
+# Three images come out of one file (targets): server, web (Caddy + built client), backup.
+# No dev tools, no bind mounts, no root at run time. See docs/DEPLOY.md.
+# Base images are pinned by digest: a rebuild gets the same bytes. To update, see docs/DEPLOY.md.
+ARG NODE_IMAGE=node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
+ARG CADDY_IMAGE=caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+ARG POSTGRES_IMAGE=postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+
+# ---- build: compile shared, server and client ----
+FROM ${NODE_IMAGE} AS build
+RUN npm install -g pnpm@10.34.11
+ENV npm_config_store_dir=/pnpm-store
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/server/package.json packages/server/
+COPY packages/client/package.json packages/client/
+RUN pnpm install --frozen-lockfile
+COPY tsconfig.base.json ./
+COPY packages packages
+COPY assets assets
+# shared first: the server and client type check against its built types.
+RUN pnpm --filter @game/shared build \
+ && pnpm --filter @game/server build \
+ && pnpm --filter @game/client build
+
+# ---- prod-deps: only what the server needs to run ----
+FROM ${NODE_IMAGE} AS prod-deps
+RUN npm install -g pnpm@10.34.11
+ENV npm_config_store_dir=/pnpm-store
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/server/package.json packages/server/
+COPY packages/client/package.json packages/client/
+RUN pnpm install --frozen-lockfile --prod --filter @game/server...
+
+# ---- server: Node, non-root, read-only at run time ----
+FROM ${NODE_IMAGE} AS server
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/packages/shared/node_modules ./packages/shared/node_modules
+COPY --from=prod-deps /app/packages/server/node_modules ./packages/server/node_modules
+COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=build /app/packages/shared/dist ./packages/shared/dist
+COPY --from=build /app/packages/server/package.json ./packages/server/package.json
+COPY --from=build /app/packages/server/dist ./packages/server/dist
+COPY --from=build /app/packages/server/migrations ./packages/server/migrations
+COPY --from=build /app/assets/placeholder/sample_map.tmj ./assets/placeholder/sample_map.tmj
+# The official node image ships a non-root user, "node" (uid 1000).
+USER node
+EXPOSE 3000
+CMD ["node", "packages/server/dist/index.js"]
+
+# ---- web: Caddy serving the built client and proxying /ws and /api ----
+FROM ${CADDY_IMAGE} AS web
+# Caddy's binary has the low-port capability, so it can run as a normal user.
+RUN adduser -D -u 10001 caddy \
+ && mkdir -p /data/caddy /config/caddy \
+ && chown -R caddy:caddy /data /config
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/packages/client/dist /srv
+USER caddy
+EXPOSE 80 443
+
+# ---- backup: pg_dump every night, and a restore test ----
+FROM ${POSTGRES_IMAGE} AS backup
+COPY deploy/backup.sh deploy/restore-test.sh /usr/local/bin/
+RUN chmod 0555 /usr/local/bin/backup.sh /usr/local/bin/restore-test.sh \
+ && mkdir /backups && chown postgres:postgres /backups
+USER postgres
+CMD ["backup.sh"]
