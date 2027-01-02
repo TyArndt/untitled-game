@@ -8,6 +8,8 @@ export default defineConfig({
     // The "source" condition is set in shared's package.json "exports".
     conditions: ['source', ...defaultClientConditions],
   },
+  // Vitest runs client tests in Node through Vite's SSR settings, so they need the condition too.
+  ssr: { resolve: { conditions: ['source'], externalConditions: ['source'] } },
   // Polling is needed for file watching on bind mounts from Windows. WATCH_POLLING in .env.
   server: {
     watch: {
