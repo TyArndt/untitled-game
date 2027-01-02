@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | ID | T05 |
-| Owner | unassigned |
+| Owner | pat |
 | Area | see roadmap |
-| Status | todo |
+| Status | done (PR #12 merged) |
 | Priority | P1 |
 | Roadmap | GDD section 17, task 5 |
 | GDD sections | 10 |
@@ -22,10 +22,10 @@ Players can chat. Server validates and rate limits messages.
 1. To be defined when the task starts.
 
 ## Done when
-- [ ] Testable check defined and passing
-- [ ] Server validates every action (if it changes state)
-- [ ] Docs updated
-- [ ] `sast` and `sca` checks pass
+- [x] Testable check defined and passing
+- [x] Server validates every action (if it changes state)
+- [x] Docs updated
+- [x] `sast` and `sca` checks pass
 
 ## Depends on
 T04

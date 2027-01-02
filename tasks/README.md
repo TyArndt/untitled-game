@@ -8,7 +8,7 @@ One file per roadmap task (GDD section 17). Copy `_TEMPLATE.md` for new tasks. B
 | [T02](T02-rendering-offline-movement-and-input-des.md) | Rendering, offline movement, and input (desktop and mobile) | done | unassigned | T01 |
 | [T03](T03-serverauthoritative-movement.md) | Server-authoritative movement | done | unassigned | T02 |
 | [T04](T04-see-other-players.md) | See other players | done | unassigned | T03 |
-| [T05](T05-chat.md) | Chat | todo | unassigned | T04 |
+| [T05](T05-chat.md) | Chat | done | pat | T04 |
 | [T06](T06-accounts-characters-and-persistence.md) | Accounts, characters, and persistence | todo | unassigned | T03 |
 | [T07](T07-deployment-and-first-playtest.md) | Deployment and first playtest | todo | unassigned | T05, T06 |
 | [T08](T08-zones-transitions-and-safe-points.md) | Zones, transitions, and safe points | todo | unassigned | T06 |
